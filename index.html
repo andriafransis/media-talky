@@ -4,203 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ميديا توكي</title>
-<meta name="description" content="كاميرات الموبايل على OBS، وأوامر المخرج للمصورين">
+<meta name="description" content="برنامج المخرج وبرنامج المصور">
 <meta name="theme-color" content="#262c35">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ميديا توكي">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="./icons/director-192.png">
+<link rel="apple-touch-icon" href="./icons/director-192.png">
+<link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body data-app="home" data-root="./">
 <svg class="sprite" aria-hidden="true">
-<symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /> </symbol>
-<symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /> </symbol>
-<symbol id="i-user-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <line x1="19" x2="19" y1="8" y2="14" /> <line x1="22" x2="16" y1="11" y2="11" /> </symbol>
-<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /> </symbol>
-<symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" /> <rect x="2" y="6" width="14" height="12" rx="2" /> </symbol>
-<symbol id="i-switch-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" /> <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" /> <circle cx="12" cy="12" r="3" /> <path d="m18 22-3-3 3-3" /> <path d="m6 2 3 3-3 3" /> </symbol>
-<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M5 12h14" /> <path d="M12 5v14" /> </symbol>
-<symbol id="i-trash-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /> </symbol>
-<symbol id="i-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect width="18" height="18" x="3" y="3" rx="2" /> </symbol>
-<symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /> </symbol>
+
 </svg>
 
 <main id="v-home" class="view gate" hidden>
-  <div class="mark" aria-hidden="true"><i class="air">1</i><i>2</i><i>3</i></div>
   <h1>ميديا توكي</h1>
-  <p class="soft">موبايلات الفريق كاميرات على OBS، والمخرج يدي الأوامر من مكان واحد.</p>
-  <button class="key main" id="go-master">دخول المخرج</button>
-  <form id="join-form" class="join">
-    <label for="join-code">دخول المصور بالكود</label>
-    <div class="row">
-      <input id="join-code" class="grow" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="ABCD2345">
-      <button class="key" type="submit">دخول</button>
-    </div>
-    <p class="err" id="join-err" role="alert"></p>
-  </form>
+  <p class="soft">افتح البرنامج بتاعك ونزّله على جهازك.</p>
+  <a class="app-link d" href="director/"><img src="icons/director-192.png" alt=""><span><b>المخرج</b>يشوف الكاميرات ويوجّه ويحوّل اللايف</span></a>
+  <a class="app-link c" href="camera/"><img src="icons/camera-192.png" alt=""><span><b>المصور</b>يصوّر ويستقبل الأوامر</span></a>
 </main>
-
-<main id="v-mstart" class="view gate" hidden>
-  <div class="mark" aria-hidden="true"><i class="talk"><svg><use href="#i-mic"/></svg></i></div>
-  <h1>غرفة التحكم</h1>
-  <p class="soft">اسمح بالميكروفون. محدش هيسمعك غير وإنت دايس على زرار الكلام. من غير مايك تقدر تشوف الكاميرات وتبعت الأوامر.</p>
-  <button class="key main" id="m-start">افتح غرفة التحكم</button>
-  <p class="err" id="m-err" role="alert"></p>
-  <button class="link" data-home>رجوع</button>
-</main>
-
-<main id="v-master" class="view console" hidden>
-  <header>
-    <p id="m-net" role="status">بيتصل…</p>
-    <button class="key" id="m-obs">OBS</button>
-    <button class="key ico" id="m-invite"><svg><use href="#i-user-plus"/></svg>ضيف مصور</button>
-    <button class="key only" id="m-settings" aria-label="إعدادات"><svg><use href="#i-settings"/></svg></button>
-  </header>
-
-  <section aria-label="الكاميرات">
-    <ul id="cams"></ul>
-    <div id="m-empty" class="empty">
-      <p id="m-hint">مفيش كاميرات لسه. ابعت لينك الدخول للمصورين، وكل واحد يظهر هنا أول ما يبدأ.</p>
-      <button class="key" id="m-invite2">ابعت لينك الدخول</button>
-    </div>
-  </section>
-
-  <section aria-label="الأوامر">
-    <div class="target">
-      <p id="m-target"></p>
-      <button class="link" id="t-edit" hidden>تعديل</button>
-      <button class="link" id="t-all" hidden>رجّع للكل</button>
-    </div>
-    <div id="cue-grid"></div>
-    <p id="m-last" role="status"></p>
-    <button class="note" id="rec-note" hidden><svg><use href="#i-mic"/></svg><span>سجّل الأوامر بصوتك مرة واحدة، والمصور يسمعها منك بدوسة</span></button>
-  </section>
-
-  <footer>
-    <button id="ptt" aria-pressed="false"><svg><use href="#i-mic"/></svg><span id="ptt-label"></span><i id="ptt-meter"></i></button>
-    <button class="key" id="m-lock" aria-pressed="false"><svg><use href="#i-lock"/></svg>تثبيت</button>
-  </footer>
-</main>
-
-<main id="v-lstart" class="view gate" hidden>
-  <div class="mark" aria-hidden="true"><i><svg><use href="#i-video"/></svg></i></div>
-  <h1>دخول المصور</h1>
-  <p class="soft">صورة موبايلك تروح على OBS، وأوامر المخرج تظهر قدامك وتسمعها في السماعة.</p>
-  <form id="l-form">
-    <label for="l-name">اسمك</label>
-    <input id="l-name" maxlength="24" autocomplete="off" placeholder="مثلاً: مينا">
-    <button class="key main" type="submit" id="l-gocam">شغّل الكاميرا</button>
-    <p class="err" id="l-err" role="alert"></p>
-    <button class="link" type="button" id="l-goaudio">أوامر بس من غير كاميرا، لو شغال على DroidCam</button>
-  </form>
-</main>
-
-<main id="v-listen" class="view shot" hidden>
-  <video id="l-video" muted playsinline autoplay></video>
-  <section id="l-face" role="status">
-    <b id="l-num"></b>
-    <div><strong id="l-state"></strong><span id="l-sub"></span></div>
-  </section>
-  <p id="l-cue" role="alert" hidden></p>
-  <button class="key main" id="l-resume" hidden>رجّع الصوت</button>
-  <ol id="l-log" aria-label="آخر الأوامر"></ol>
-  <section id="l-ctl">
-    <label id="l-zoomwrap" hidden><span>زووم</span><input type="range" id="l-zoom"></label>
-    <button class="key ico" id="l-flip"><svg><use href="#i-switch-camera"/></svg><span>اقلب</span></button>
-    <button class="key ico" id="l-tools"><svg><use href="#i-settings"/></svg><span>إعدادات</span></button>
-  </section>
-</main>
-
 <video id="v-obs" class="view" playsinline autoplay hidden></video>
 <div id="v-main" class="view" hidden></div>
 <p id="obs-hint" hidden></p>
 
-<dialog id="d-invite" aria-labelledby="h-inv">
-  <h2 id="h-inv">ضيف مصور</h2>
-  <div id="qr" role="img" aria-label="كود QR للدخول"></div>
-  <p class="code">الكود <b id="i-code" dir="ltr"></b></p>
-  <button class="key main" id="i-share">ابعت اللينك</button>
-  <button class="link" data-close>إغلاق</button>
-</dialog>
-
-<dialog id="d-obs" class="wide" aria-labelledby="h-obs">
-  <h2 id="h-obs">ربط OBS</h2>
-  <p>في OBS ضيف <b>Browser</b> واحد بس، وحط فيه لينك المين. الكاميرا اللي تدوس تحتها «حوّلها لايف» هي اللي تظهر.</p>
-  <div class="mainlink"><span>شاشة المين <small id="obs-main-st"></small></span><button class="key main" id="obs-main">انسخ لينك المين</button></div>
-  <p class="soft">المقاس 1920 في 1080، أو 3840 في 2160 للـ 4K. وسيب Shutdown source when not visible مقفول.</p>
-  <details><summary>لينك لكل كاميرا لوحدها</summary>
-    <p class="soft">لو عايز تبدّل من OBS نفسه أو تعرض كاميرتين مع بعض. ماتستخدمهوش مع المين إلا للضرورة، لأن الموبايل هيبعت الصورة مرتين.</p>
-    <ul id="obs-list"></ul>
-  </details>
-  <button class="key main" data-close>تمام</button>
-</dialog>
-
-<dialog id="d-member" aria-labelledby="h-mb">
-  <h2 id="h-mb">تعديل الكاميرا</h2>
-  <form id="mb-form">
-    <div class="row">
-      <div class="num"><label for="mb-num">الرقم</label><input id="mb-num" type="number" inputmode="numeric" min="1" max="99" required></div>
-      <div class="grow"><label for="mb-name">الاسم</label><input id="mb-name" maxlength="24" autocomplete="off"></div>
-    </div>
-    <div id="mb-qwrap"><label for="mb-q">جودة الصورة</label>
-    <select id="mb-q"><option value="2160">4K، لو الموبايل والشبكة يستحملوا</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select></div>
-    <label for="mb-vol">الصوت عنده</label>
-    <input type="range" id="mb-vol" min="0" max="100">
-    <label class="check"><input type="checkbox" id="mb-mute"><span>كتم، مايسمعش صوت ولا أوامر</span></label>
-    <button class="key main" type="submit">حفظ</button>
-    <button class="link" type="button" data-close>إلغاء</button>
-    <button class="link bad" type="button" id="mb-del">شيل الكاميرا</button>
-  </form>
-</dialog>
-
-<dialog id="d-cues" class="wide" aria-labelledby="h-cues">
-  <h2 id="h-cues">الأوامر</h2>
-  <p class="soft">دوس على الميكروفون وقول الأمر، ودوس تاني لما تخلص. من غير تسجيل، الأمر بيظهر مكتوب عند المصور مع صفارة.</p>
-  <ul id="cue-list"></ul>
-  <button class="key ico" id="cue-add"><svg><use href="#i-plus"/></svg>أمر جديد</button>
-  <p class="err" id="cue-err" role="alert"></p>
-  <button class="key main" data-close>تمام</button>
-</dialog>
-
-<dialog id="d-settings" aria-labelledby="h-set">
-  <h2 id="h-set">إعدادات</h2>
-  <button class="key" id="s-cues">تعديل الأوامر وتسجيلها</button>
-  <label class="check"><input type="checkbox" id="s-beep"><span>صفارة قصيرة قبل كلامي</span></label>
-  <label for="s-mic">الميكروفون</label>
-  <select id="s-mic"></select>
-  <div id="s-keybox">
-  <label for="s-key">مفتاح المخرج</label>
-  <input id="s-key" dir="ltr" autocomplete="off">
-  <p class="soft">بيفتح نفس الغرفة من جهاز تاني. ماتبعتوش للفريق.</p>
-  <button class="key" id="s-savekey">استخدم المفتاح ده</button>
-  </div>
-  <p class="err" id="s-err" role="alert"></p>
-  <button class="key main" data-close>تمام</button>
-  <button class="link bad" id="s-exit">اقفل غرفة التحكم</button>
-</dialog>
-
-<dialog id="d-tools" aria-labelledby="h-tools">
-  <h2 id="h-tools">إعدادات</h2>
-  <label for="l-vol">صوت المخرج</label>
-  <input type="range" id="l-vol" min="0" max="100" value="100">
-  <button class="key" id="l-test">جرّب الصوت</button>
-  <div id="cam-tools">
-    <label for="l-quality">جودة الصورة</label>
-    <select id="l-quality"><option value="2160">4K، لو الموبايل والشبكة يستحملوا</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select>
-    <label class="check"><input type="checkbox" id="l-mic"><span>ابعت صوت الموبايل على OBS (البس سماعة)</span></label>
-  </div>
-  <button class="key main" data-close>تمام</button>
-  <button class="link bad" id="l-leave">خروج</button>
-</dialog>
-
-<audio id="remote" autoplay playsinline></audio>
-<audio id="keep" loop playsinline></audio>
-<script src="config.js"></script>
-<script src="vendor/peerjs.min.js"></script>
-<script src="vendor/qrcode.js"></script>
-<script src="app.js"></script>
+<script src="./config.js"></script>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>

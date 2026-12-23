@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كاميرا توكي</title>
+<meta name="description" content="صوّر للبث واستقبل أوامر المخرج">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="كاميرا توكي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/camera-192.png">
+<link rel="apple-touch-icon" href="../icons/camera-192.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-app="camera" data-root="../">
+<svg class="sprite" aria-hidden="true">
+<symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /> </symbol>
+<symbol id="i-switch-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" /> <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" /> <circle cx="12" cy="12" r="3" /> <path d="m18 22-3-3 3-3" /> <path d="m6 2 3 3-3 3" /> </symbol>
+</svg>
+
+<main id="v-join" class="view gate" hidden>
+  <div class="lens" aria-hidden="true"></div>
+  <h1>كاميرا توكي</h1>
+  <p class="soft">افتح اللينك اللي المخرج بعته، أو اكتب كود الغرفة.</p>
+  <form id="join-form">
+    <label for="join-code">كود الغرفة</label>
+    <input id="join-code" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="ABCD2345">
+    <button class="key main" type="submit">دخول</button>
+    <p class="err" id="join-err" role="alert"></p>
+  </form>
+  <button class="link" data-install hidden>نزّل البرنامج على الموبايل</button>
+</main>
+<main id="v-lstart" class="view gate" hidden>
+  <div class="lens" aria-hidden="true"></div>
+  <h1>كاميرا توكي</h1>
+  <p class="soft">صورتك تروح للبث، وأوامر المخرج تظهر قدامك وتسمعها في السماعة.</p>
+  <form id="l-form">
+    <label for="l-name">اسمك</label>
+    <input id="l-name" maxlength="24" autocomplete="off" placeholder="مثلاً: مينا">
+    <button class="key main" type="submit" id="l-gocam">شغّل الكاميرا</button>
+    <p class="err" id="l-err" role="alert"></p>
+    <button class="link" type="button" id="l-goaudio">أوامر بس من غير كاميرا، لو شغال على DroidCam</button>
+  </form>
+  <div class="foot"><button class="link" data-install hidden>نزّل البرنامج</button><button class="link" data-home>غرفة تانية</button></div>
+</main>
+<main id="v-listen" class="view shot" hidden>
+  <video id="l-video" muted playsinline autoplay></video>
+  <section id="l-face" role="status">
+    <b id="l-num"></b>
+    <div><strong id="l-state"></strong><span id="l-sub"></span></div>
+  </section>
+  <p id="l-cue" role="alert" hidden></p>
+  <button class="key main" id="l-resume" hidden>رجّع الصوت</button>
+  <ol id="l-log" aria-label="آخر الأوامر"></ol>
+  <section id="l-ctl">
+    <label id="l-zoomwrap" hidden><span>زووم</span><input type="range" id="l-zoom"></label>
+    <button class="key" id="l-wide" hidden>شاشة بالعرض</button>
+    <button class="key ico" id="l-flip"><svg><use href="#i-switch-camera"/></svg><span>اقلب</span></button>
+    <button class="key ico" id="l-tools"><svg><use href="#i-settings"/></svg><span>إعدادات</span></button>
+  </section>
+</main>
+<dialog id="d-tools" aria-labelledby="h-tools">
+  <h2 id="h-tools">إعدادات</h2>
+  <label for="l-vol">صوت المخرج</label>
+  <input type="range" id="l-vol" min="0" max="100" value="100">
+  <button class="key" id="l-test">جرّب الصوت</button>
+  <div id="cam-tools">
+    <label for="l-quality">جودة الصورة</label>
+    <select id="l-quality"><option value="2160">4K، لو الموبايل والشبكة يستحملوا</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select>
+    <label class="check"><input type="checkbox" id="l-mic"><span>ابعت صوت الموبايل على OBS (البس سماعة)</span></label>
+  </div>
+  <button class="key main" data-close>تمام</button>
+  <button class="link bad" id="l-leave">خروج</button>
+</dialog>
+<audio id="remote" autoplay playsinline></audio>
+<audio id="keep" loop playsinline></audio>
+
+<script src="../config.js"></script>
+<script src="../vendor/peerjs.min.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

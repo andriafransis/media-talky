@@ -3,7 +3,12 @@
    M = المخرج (كلام وأوامر)   L = المصور (استقبال الأوامر)   V = كاميرا المصور لـ OBS   O = صفحة OBS
    الصورة والصوت بيمشوا مباشرة بين الأجهزة. الصورة لـ OBS على اتصال منفصل عن المخرج، فلو شاشة المخرج قفلت الصورة ماتتأثرش. */
 
-const $ = id => document.getElementById(id);
+// 3 صفحات بتشتغل بنفس الملف: director/ للمخرج، camera/ للمصور، والصفحة الرئيسية لـ OBS.
+// كل صفحة فيها شاشاتها بس، واللي مش موجود بيترد بداله عنصر فاضي.
+const APP = document.body.dataset.app || "home";
+const ROOT = new URL(document.body.dataset.root || "./", location.href.split(/[?#]/)[0]).href;
+const ghosts = {};
+const $ = id => document.getElementById(id) || (ghosts[id] = ghosts[id] || document.createElement("input"));
 const CFG = window.TALKY_CONFIG || {};
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -62,6 +67,27 @@ function tone(ctx, out, notes, vol = .22) {
     t += d;
   }
   return t;
+}
+
+/* ---------- سيرفر الريلاي: للكاميرات اللي على 4G أو شبكة تانية ----------
+   بياناته متخزنة عند المخرج وبتتبعت جوه لينكات الدعوة و OBS، مش مكتوبة في الـ Repository. */
+let relay = store.get("relay", null);
+function parseRelay(text) { // يقبل نص iceServers زي ما بيتنسخ من موقع الخدمة
+  const urls = [...new Set(text.match(/turns?:[\w.-]+(?::\d+)?(?:\?transport=\w+)?/g) || [])].filter(u => !/:53(\?|$)/.test(u)).slice(0, 4);
+  const pick = k => (text.match(new RegExp(`["']?${k}["']?\\s*[:=]\\s*["']([^"']+)["']`)) || [])[1];
+  const u = pick("username"), c = pick("credential");
+  return urls.length && u && c ? { urls, u, c } : null;
+}
+const packRelay = () => (relay ? "&t=" + btoa(JSON.stringify(relay)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : "");
+function unpackRelay(t) {
+  try { const o = JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/"))); return Array.isArray(o.urls) && o.urls.every(x => /^turns?:/.test(x)) && o.u && o.c ? o : null; } catch { return null; }
+}
+const peerOpts = extra => ({ ...CFG.peer, ...(relay ? { config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: relay.urls, username: relay.u, credential: relay.c }] } } : {}), ...extra });
+
+/* لف الصورة: r = درجات اللف المطلوبة عشان تبقى معدولة */
+function applyRot(v, r) {
+  const side = r % 180 !== 0;
+  Object.assign(v.style, { inset: "auto", left: "50%", top: "50%", width: side ? "100vh" : "100vw", height: side ? "100vw" : "100vh", transform: `translate(-50%,-50%) rotate(${r}deg)` });
 }
 
 /* ============================== المخرج ============================== */
@@ -136,7 +162,6 @@ async function startMaster() {
     return;
   } finally { $("m-start").disabled = false; }
   M.key = store.get("key", "") || randomCode(16); store.set("key", M.key);
-  store.set("role", "master");
   M.room = await roomFromKey(M.key);
   M.air = store.get("main", null);
   M.on = true;
@@ -152,7 +177,7 @@ function netStatus(text, ok) { $("m-net").textContent = text; $("m-net").classLi
 function connectMaster() {
   if (M.peer) M.peer.destroy();
   netStatus("بيتصل…", false);
-  const peer = M.peer = new Peer(masterId(M.room), { ...CFG.peer, token: "k" + M.key.slice(0, 10) });
+  const peer = M.peer = new Peer(masterId(M.room), peerOpts({ token: "k" + M.key.slice(0, 10) }));
   let retry = null;
   peer.on("open", () => { netStatus("متصل", true); $("m-net").append(el("b", "", M.room)); });
   peer.on("connection", addMember);
@@ -175,7 +200,7 @@ function addMember(conn) {
   const meta = conn.metadata || {}, uid = String(meta.uid || conn.peer).slice(0, 40);
   const stuck = setTimeout(() => {
     if (conn.open || M.live.has(uid)) return;
-    const t = `موبايل ${String(meta.name || "").slice(0, 24)} لقى الغرفة، بس الشبكة مانعة الاتصال. خليكم على نفس الواي فاي، أو جرّب Hotspot`;
+    const t = `موبايل ${String(meta.name || "").slice(0, 24)} لقى الغرفة، بس الشبكة مانعة الاتصال. خليه على نفس الواي فاي، أو ضيف سيرفر ريلاي من الإعدادات`;
     lastLine(t, true); $("m-hint").textContent = t; $("m-hint").classList.add("warn");
   }, 9000);
   conn.on("open", () => {
@@ -202,7 +227,7 @@ function addMember(conn) {
     if (!m || m.conn !== conn || !d) return;
     m.seen = Date.now();
     if (d.t === "pong") {
-      Object.assign(m, { stale: false, playing: !!d.playing, vol: +d.vol || 0, bat: d.bat, chg: !!d.chg, cam: !!d.cam, obs: !!d.obs, res: String(d.res || "").slice(0, 12), q: d.q, camErr: !!d.camErr });
+      Object.assign(m, { stale: false, playing: !!d.playing, vol: +d.vol || 0, bat: d.bat, chg: !!d.chg, cam: !!d.cam, obs: !!d.obs, res: String(d.res || "").slice(0, 12), q: d.q, camErr: !!d.camErr, cell: !!d.cell });
       m.obsAir = typeof d.air === "boolean" ? d.air : null;
       if (d.ts) m.rtt = Date.now() - d.ts;
       renderCams();
@@ -295,6 +320,7 @@ function renderCams() {
     if (m) {
       if (m.obs && m.res) c.meta.append(el("span", "", m.res));
       if (typeof m.bat === "number") c.meta.append(el("span", m.bat <= 20 && !m.chg ? "low" : "", m.bat + "%"));
+      if (m.cell) c.meta.append(el("span", "", "4G"));
       const bars = el("span", "bars"), lvl = m.stale ? 0 : m.rtt < 120 ? 3 : m.rtt < 350 ? 2 : 1;
       for (let k = 0; k < 3; k++) bars.append(el("u", k < lvl ? "f" : ""));
       c.meta.append(bars);
@@ -428,6 +454,7 @@ $("mb-form").onsubmit = e => {
   store.set("members", members);
   $("d-member").close(); targetChanged();
 };
+$("mb-turn").onclick = () => { const m = M.live.get(editing); if (m) send(m, { t: "turn" }); };
 $("mb-del").onclick = () => {
   const m = M.live.get(editing);
   if (m) { send(m, { t: "bye" }); M.live.delete(editing); setTimeout(() => dropMember(m), 400); }
@@ -498,30 +525,31 @@ document.addEventListener("keyup", e => { if (e.code === "Space" && M.on && !typ
 
 /* الدعوة و OBS والإعدادات */
 const baseUrl = () => location.href.split(/[?#]/)[0];
+const inviteUrl = () => ROOT + "camera/#r=" + M.room + packRelay();
 async function copy(text, btn) {
   const was = btn.textContent;
   try { await navigator.clipboard.writeText(text); btn.textContent = "اتنسخ"; setTimeout(() => { btn.textContent = was; }, 1500); }
   catch { prompt("انسخ اللينك:", text); }
 }
 $("m-invite").onclick = $("m-invite2").onclick = () => {
-  const q = qrcode(0, "M"); q.addData(baseUrl() + "#r=" + M.room); q.make();
+  const q = qrcode(0, relay ? "L" : "M"); q.addData(inviteUrl()); q.make();
   $("qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   $("i-code").textContent = M.room;
   $("i-share").textContent = navigator.share ? "ابعت اللينك" : "انسخ اللينك";
   $("d-invite").showModal();
 };
 $("i-share").onclick = async () => {
-  const url = baseUrl() + "#r=" + M.room;
+  const url = inviteUrl();
   if (!navigator.share) return copy(url, $("i-share"));
   try { await navigator.share({ title: "ميديا توكي", text: "افتح اللينك ودوس «شغّل الكاميرا»", url }); } catch { /* قفل المشاركة */ }
 };
-$("obs-main").onclick = () => copy(`${baseUrl()}#obs=${M.room}&cam=main`, $("obs-main"));
+$("obs-main").onclick = () => copy(`${ROOT}#obs=${M.room}&cam=main${packRelay()}`, $("obs-main"));
 $("m-obs").onclick = () => {
   const by = {}; for (const u in members) by[members[u].num] = u;
   const nums = [...new Set([1, 2, 3, 4, ...Object.keys(by).map(Number)])].sort((a, b) => a - b);
   $("obs-list").replaceChildren(...nums.map(n => {
     const m = by[n] && M.live.get(by[n]), li = el("li"), b = el("button", "key", "انسخ اللينك");
-    b.onclick = () => copy(`${baseUrl()}#obs=${M.room}&cam=${n}`, b);
+    b.onclick = () => copy(`${ROOT}#obs=${M.room}&cam=${n}${packRelay()}`, b);
     li.append(el("b", "", n), el("span", m && m.obs ? "ok" : "", m && m.obs ? "شغالة على OBS " + (m.res || "") : (by[n] && members[by[n]].name) || ""), b);
     return li;
   }));
@@ -529,7 +557,7 @@ $("m-obs").onclick = () => {
   $("d-obs").showModal();
 };
 $("m-settings").onclick = async () => {
-  $("s-beep").checked = store.get("beep", true); $("s-key").value = M.key; $("s-err").textContent = "";
+  $("s-beep").checked = store.get("beep", true); $("s-key").value = M.key; $("s-relaymsg").textContent = relay ? "الريلاي شغال." : ""; $("s-relay").value = ""; $("s-err").textContent = "";
   const cur = M.stream ? M.stream.getAudioTracks()[0].getSettings().deviceId : "";
   const mics = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
   $("s-mic").replaceChildren(...mics.map((d, i) => new Option(d.label || "ميكروفون " + (i + 1), d.deviceId, false, d.deviceId === cur)));
@@ -543,9 +571,16 @@ $("s-savekey").onclick = async () => {
   if (k !== M.key) { stopTalk(); M.live.forEach(dropMember); store.set("key", M.key = k); M.room = await roomFromKey(k); connectMaster(); renderCams(); }
   $("d-settings").close();
 };
+$("s-relaysave").onclick = () => {
+  const text = $("s-relay").value.trim(), next = text ? parseRelay(text) : null;
+  if (text && !next) { $("s-relaymsg").textContent = "النص ناقص. لازم يكون فيه turn: و username و credential."; return; }
+  relay = next; store.set("relay", relay);
+  stopTalk(); M.live.forEach(dropMember); P.conn = null; connectMaster(); renderCams();
+  $("s-relaymsg").textContent = relay ? "اتحفظ. ابعت لينك «ضيف مصور» من جديد، وغيّر لينك المين في OBS." : "اتشال الريلاي.";
+};
 $("s-exit").onclick = () => {
   for (const m of M.live.values()) send(m, { t: "end" });
-  M.on = false; store.set("role", "");
+  M.on = false;
   setTimeout(() => location.replace(baseUrl()), 300);
 };
 
@@ -555,6 +590,8 @@ const V = { why: "", peer: null, stream: null, facing: "environment", since: 0, 
 // main = شاشة المين اللي المخرج بيبدّل عليها، cam = لينك الكاميرا دي لوحدها في OBS (اختياري)
 const mkLink = key => ({ key, conn: null, call: null, since: 0, badAt: 0, air: null, busy: false, res: "" });
 const LINKS = [mkLink("main"), mkLink("cam")];
+const onCell = () => !!navigator.connection && navigator.connection.type === "cellular";
+const quality = () => store.get("quality", onCell() ? 720 : 1080);
 const remote = $("remote"), keep = $("keep");
 let battery = null;
 
@@ -582,6 +619,7 @@ async function startShooter(cam) { // لازم من دوسة عشان المتص
   }
   L.ctx.resume(); keep.play().catch(() => {});
   if (cam) {
+    goWide();
     if (!navigator.mediaDevices) { $("l-err").textContent = "الكاميرا محتاجة الصفحة تتفتح بلينك https."; return; }
     $("l-gocam").disabled = true; $("l-gocam").textContent = "بيفتح الكاميرا…";
     await Promise.race([openCamera().catch(() => {}), new Promise(ok => setTimeout(ok, 8000))]);
@@ -590,15 +628,14 @@ async function startShooter(cam) { // لازم من دوسة عشان المتص
   L.on = true; L.cam = cam; L.num = store.get("num", 0);
   setVolume(store.get("vol", 100));
   if ("mediaSession" in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: "أوامر المخرج شغالة", artist: "ميديا توكي", artwork: [{ src: "icons/icon-512.png", sizes: "512x512", type: "image/png" }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: "أوامر المخرج شغالة", artist: "ميديا توكي", artwork: [{ src: ROOT + "icons/camera-512.png", sizes: "512x512", type: "image/png" }] });
     navigator.mediaSession.setActionHandler("play", resumeAudio);
     navigator.mediaSession.setActionHandler("pause", () => { L.paused = true; keep.pause(); remote.pause(); paintShooter(); pong(); });
   }
   if (navigator.getBattery) navigator.getBattery().then(b => { battery = b; }).catch(() => {});
-  store.set("role", "listener"); store.set("room", L.room);
+  store.set("room", L.room);
   $("v-listen").classList.toggle("cam", cam); $("l-flip").hidden = !cam; $("cam-tools").hidden = !cam;
   show("v-listen");
-  if (cam && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
   keepScreenOn(); stayAlive();
   every(2000, shooterTick); if (cam) every(400, sendThumb);
   connectShooter(); if (cam) connectVideo();
@@ -615,13 +652,13 @@ const linkRes = () => (LINKS.find(k => linkOk(k) && k.res) || { res: "" }).res;
 const onAir = () => (linkAir() !== null ? linkAir() : L.air);
 function pong(ts) {
   if (L.conn && L.conn.open) L.conn.send({ t: "pong", ts, playing: audioOk(), vol: L.vol, bat: battery ? Math.round(battery.level * 100) : null, chg: battery ? battery.charging : false,
-    cam: L.cam, obs: obsUp(), air: linkAir(), res: linkRes(), q: store.get("quality", 1080), camErr: L.cam && V.err });
+    cam: L.cam, obs: obsUp(), air: linkAir(), res: linkRes(), q: quality(), camErr: L.cam && V.err, cell: onCell() });
 }
 
 function connectShooter() {
   if (L.peer) { const p = L.peer; L.peer = null; p.destroy(); }
   L.conn = L.call = null; L.talking = false; L.since = Date.now();
-  const peer = L.peer = new Peer({ ...CFG.peer });
+  const peer = L.peer = new Peer(peerOpts());
   peer.on("open", () => { if (L.peer === peer && !(L.conn && L.conn.open)) dial(); });
   peer.on("call", call => {
     if (L.peer !== peer || call.peer !== masterId(L.room)) return call.close();
@@ -649,6 +686,7 @@ function dial() {
     else if (d.t === "vol") { setVolume(d.v); pong(); }
     else if (d.t === "name") store.set("name", String(d.name).slice(0, 24));
     else if (d.t === "quality") changeCamera({ quality: d.q });
+    else if (d.t === "turn") { R.manual = (R.manual + 90) % 360; sendRot(); }
     else if (d.t === "end") L.ended = true;
     else if (d.t === "bye") return leave();
     paintShooter();
@@ -671,7 +709,7 @@ function whyDown() {
   const room = "الغرفة " + L.room;
   if (L.ended) return ["المخرج قفل الغرفة", "هيتصل لوحده لما يفتحها"];
   if (!L.peer || !L.peer.open) return ["بيتصل…", "لو طوّل، راجع النت على الموبايل"];
-  if (answered()) return Date.now() - L.since > 6000 ? ["الشبكة مانعة الاتصال", "المخرج موجود. خليك على نفس الواي فاي بتاعه، أو جرّب Hotspot"] : ["لقينا المخرج", "بيتصل بيه…"];
+  if (answered()) return Date.now() - L.since > 6000 ? ["الشبكة مانعة الاتصال", "المخرج موجود. ادخل على نفس الواي فاي بتاعه، أو المخرج يضيف سيرفر ريلاي"] : ["لقينا المخرج", "بيتصل بيه…"];
   if (L.miss) return ["غرفة المخرج مش مفتوحة", room + "، قارنها بالكود اللي عند المخرج"];
   return ["بيدوّر على المخرج", room];
 }
@@ -685,8 +723,9 @@ function paintShooter() {
   else if (talk) { a = "المخرج بيتكلم"; b = air ? "إنت على الهوا" : ""; }
   else if (air) { a = "على الهوا"; b = up ? "" : "اتصال المخرج قاطع"; }
   else if (!up) [a, b] = whyDown();
-  else if (L.cam && innerHeight > innerWidth) b = "لف الموبايل بالعرض عشان الصورة تملى OBS";
+  else if (L.cam && pagePortrait() && !(R.phys % 180) && !(R.manual % 180)) b = "لف الموبايل بالعرض عشان الصورة تملى OBS";
   else if (L.cam) b = obsUp() ? "واصل على OBS " + linkRes() : "المخرج شايفك، ومستني OBS يفتح";
+  $("l-wide").hidden = !(L.cam && pagePortrait());
   $("l-num").textContent = L.num || ""; $("l-state").textContent = a; $("l-sub").textContent = b;
   $("l-resume").hidden = !(L.paused || (up && !audioOk()));
 }
@@ -714,7 +753,7 @@ function shooterTick() {
   paintShooter();
 }
 function leave() {
-  store.set("role", ""); store.set("room", ""); store.set("num", 0);
+  store.set("room", ""); store.set("num", 0);
   L.on = false;
   for (const p of [L.peer, V.peer]) if (p) p.destroy();
   location.replace(baseUrl());
@@ -726,7 +765,7 @@ async function openCamera() {
   if (V.opening) return;
   V.opening = true;
   try {
-    const h = store.get("quality", 1080), wantMic = store.get("phoneMic", false);
+    const h = quality(), wantMic = store.get("phoneMic", false);
     const video = { facingMode: { ideal: V.facing }, width: { ideal: h * 16 / 9 }, height: { ideal: h }, frameRate: { ideal: 30 } };
     if (V.stream) V.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); // أغلب الموبايلات مابتفتحش كاميرتين مع بعض
     // لو الجودة العالية مافتحتش ننزل درجة بدل ما الكاميرا تفضل مقفولة
@@ -753,6 +792,7 @@ async function changeCamera(o) {
   if (o.quality && [720, 1080, 1440, 2160].includes(+o.quality)) store.set("quality", +o.quality);
   if (o.flip) V.facing = V.facing === "environment" ? "user" : "environment";
   try { await openCamera(); } catch { return paintShooter(); }
+  sendRot(true);
   for (const k of LINKS) {
     const senders = k.call && k.call.peerConnection ? k.call.peerConnection.getSenders() : [], vs = senders.find(s => s.track && s.track.kind === "video");
     if (o.mic || !vs) { dialLink(k); continue; }
@@ -766,7 +806,7 @@ async function changeCamera(o) {
 function tuneSender(s) {
   const st = s.track.getSettings(), h = Math.min(st.width || 1280, st.height || 720), p = s.getParameters();
   if (!p.encodings || !p.encodings.length) return;
-  p.encodings[0].maxBitrate = BITRATE.find(b => h >= b[0])[1]; p.encodings[0].maxFramerate = 30;
+  p.encodings[0].maxBitrate = BITRATE.find(b => h >= b[0])[1] * (onCell() ? .5 : 1); p.encodings[0].maxFramerate = 30;
   p.degradationPreference = "balanced";
   s.setParameters(p).catch(() => {});
 }
@@ -777,7 +817,7 @@ function preferH264(sdp) {
 }
 // يسمح بمقاسات لحد 4K ويبدأ بجودة عالية بدل ما تطلع واحدة واحدة
 function boost(sdp) {
-  const rate = "x-google-start-bitrate=8000;x-google-max-bitrate=50000";
+  const rate = `x-google-start-bitrate=${onCell() ? 2500 : 8000};x-google-max-bitrate=50000`;
   sdp = sdp.replace(/(a=fmtp:\d+ [^\r\n]*profile-level-id=[0-9a-f]{4})[0-9a-f]{2}/gi, (_, x) => x + "34");
   for (const [line, pt] of sdp.matchAll(/a=rtpmap:(\d+) (?:H264|VP8|VP9)\/90000/g)) {
     const f = new RegExp(`(a=fmtp:${pt} [^\\r\\n]+)`);
@@ -791,7 +831,7 @@ function connectVideo() {
   if (V.peer) { const p = V.peer; V.peer = null; p.destroy(); }
   for (const k of LINKS) { k.conn = k.call = null; k.since = Date.now(); }
   V.since = Date.now();
-  const peer = V.peer = new Peer({ ...CFG.peer });
+  const peer = V.peer = new Peer(peerOpts());
   peer.on("open", () => { if (V.peer === peer) LINKS.forEach(k => { if (!linkOk(k)) dialLink(k); }); });
   autoReconnect(peer, () => V.peer === peer);
   peer.on("error", () => {});
@@ -810,7 +850,7 @@ function dialLink(k) {
       const call = k.call = V.peer.call(id, V.stream, { sdpTransform: preferH264 }), pc = call.peerConnection, set = pc.setRemoteDescription.bind(pc);
       pc.setRemoteDescription = d => set({ type: d.type, sdp: boost(d.sdp) }).catch(() => set(d));
       pc.addEventListener("connectionstatechange", () => {
-        if (pc.connectionState === "connected") { const s = pc.getSenders().find(x => x.track && x.track.kind === "video"); if (s) tuneSender(s); }
+        if (pc.connectionState === "connected") { if (conn.open) conn.send({ t: "rot", r: rotNow() }); const s = pc.getSenders().find(x => x.track && x.track.kind === "video"); if (s) tuneSender(s); }
         paintShooter(); pong();
       });
     }
@@ -832,13 +872,42 @@ async function videoTick() {
     if (k.badAt ? now - k.badAt > 4000 : now - k.since > 6000) dialLink(k);
   }
 }
+/* الموبايل نايم والشاشة واقفة (دوران الشاشة مقفول): نعرف من الحساس ونعدل الصورة عند المخرج و OBS */
+const R = { phys: 0, want: 0, since: 0, manual: 0, sent: 0 };
+const pagePortrait = () => innerHeight > innerWidth;
+function rotNow() {
+  let extra = 0;
+  if (pagePortrait() && R.phys % 180) extra = R.phys - ((screen.orientation && screen.orientation.angle) || 0);
+  if (V.facing === "user") extra = -extra;
+  return ((R.manual - extra) % 360 + 360) % 360;
+}
+function sendRot(force) {
+  const r = rotNow();
+  if (!force && r === R.sent) return;
+  R.sent = r;
+  for (const k of LINKS) if (k.conn && k.conn.open) k.conn.send({ t: "rot", r });
+  paintShooter();
+}
+window.addEventListener("devicemotion", e => {
+  const a = e.accelerationIncludingGravity;
+  if (!L.cam || !a || a.x === null) return;
+  const p = Math.abs(a.x) > 6.5 ? (a.x > 0 ? 90 : 270) : Math.abs(a.y) > 6.5 ? (a.y > 0 ? 0 : 180) : null; // متوجه لفوق أو تحت: سيبها زي ما هي
+  if (p === null || p === R.phys) { R.want = R.phys; return; }
+  if (p !== R.want) { R.want = p; R.since = Date.now(); }
+  else if (Date.now() - R.since > 500) { R.phys = p; sendRot(); }
+});
+window.addEventListener("resize", () => { if (L.on && L.cam) { sendRot(); paintShooter(); } });
+async function goWide() { // شاشة كاملة بالعرض حتى لو دوران الشاشة مقفول
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch { /* الموبايل مايسمحش، والصورة بتتعدل من الحساس */ }
+}
+$("l-wide").onclick = goWide;
 const thumbCanvas = document.createElement("canvas");
 function sendThumb() {
   const v = $("l-video");
   if (document.hidden || !v.videoWidth || V.err || !linkUp() || L.conn.dataChannel.bufferedAmount > 40000) return;
   thumbCanvas.width = 384; thumbCanvas.height = 216;
-  const k = Math.min(384 / v.videoWidth, 216 / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k, g = thumbCanvas.getContext("2d");
-  g.fillRect(0, 0, 384, 216); g.drawImage(v, (384 - w) / 2, (216 - h) / 2, w, h);
+  const r = rotNow(), side = r % 180 !== 0, k = Math.min(384 / (side ? v.videoHeight : v.videoWidth), 216 / (side ? v.videoWidth : v.videoHeight)), w = v.videoWidth * k, h = v.videoHeight * k, g = thumbCanvas.getContext("2d");
+  g.fillRect(0, 0, 384, 216); g.save(); g.translate(192, 108); g.rotate(r * Math.PI / 180); g.drawImage(v, -w / 2, -h / 2, w, h); g.restore();
   thumbCanvas.toBlob(async b => { if (b && linkUp()) L.conn.send({ t: "thumb", b: await b.arrayBuffer() }); }, "image/jpeg", .55);
 }
 
@@ -850,7 +919,7 @@ $("l-resume").onclick = resumeAudio;
 $("l-leave").onclick = leave;
 $("l-flip").onclick = () => changeCamera({ flip: true });
 $("l-zoom").oninput = e => { const t = V.stream && V.stream.getVideoTracks()[0]; if (t) t.applyConstraints({ advanced: [{ zoom: +e.target.value }] }).catch(() => {}); };
-$("l-tools").onclick = () => { $("l-quality").value = store.get("quality", 1080); $("l-mic").checked = store.get("phoneMic", false); $("d-tools").showModal(); };
+$("l-tools").onclick = () => { $("l-quality").value = quality(); $("l-mic").checked = store.get("phoneMic", false); $("d-tools").showModal(); };
 $("l-quality").onchange = e => changeCamera({ quality: e.target.value });
 $("l-mic").onchange = e => { store.set("phoneMic", e.target.checked); changeCamera({ mic: true }); };
 
@@ -866,7 +935,7 @@ function startObs(room, n) {
   window.addEventListener("obsSourceActiveChanged", e => { O.air = !!(e.detail && e.detail.active); tell(); });
 
   const open = () => {
-    const peer = O.peer = new Peer(slotId(room, n), { ...CFG.peer, token: "obs" + n });
+    const peer = O.peer = new Peer(slotId(room, n), peerOpts({ token: "obs" + n }));
     peer.on("connection", conn => {
       const uid = String((conn.metadata || {}).uid || "");
       conn.on("open", () => {
@@ -876,6 +945,7 @@ function startObs(room, n) {
         if (k) k.close(); if (c) c.close();
         conn.send({ t: "ready" }); tell();
       });
+      conn.on("data", d => { if (O.conn === conn && d && d.t === "rot") applyRot(video, +d.r || 0); });
       conn.on("close", () => { if (O.conn === conn) O.badAt = O.badAt || Date.now(); });
     });
     peer.on("call", call => {
@@ -924,7 +994,7 @@ function startProgram(room) {
   const drop = uid => { const c = cams.get(uid); if (!c) return; cams.delete(uid); c.video.srcObject = null; c.video.remove(); if (c.call) c.call.close(); c.conn.close(); };
   window.addEventListener("obsSourceActiveChanged", e => { active = !!(e.detail && e.detail.active); paint(); });
   const open = () => {
-    const pr = peer = new Peer(slotId(room, "main"), { ...CFG.peer, token: "obsmain" });
+    const pr = peer = new Peer(slotId(room, "main"), peerOpts({ token: "obsmain" }));
     pr.on("connection", conn => {
       if (conn.peer === masterId(room)) {
         conn.on("open", () => { boss = conn; conn.send({ t: "state", uid: main }); });
@@ -939,6 +1009,7 @@ function startProgram(room) {
         if (old) { if (old.call) old.call.close(); old.conn.close(); }
         conn.send({ t: "ready" }); paint();
       });
+      conn.on("data", d => { const c = cams.get(uid); if (c && c.conn === conn && d && d.t === "rot") applyRot(c.video, +d.r || 0); });
       conn.on("close", () => { const c = cams.get(uid); if (c && c.conn === conn) c.badAt = c.badAt || Date.now(); });
     });
     pr.on("call", call => {
@@ -968,8 +1039,7 @@ function startProgram(room) {
 
 /* ============================== البداية ============================== */
 document.querySelectorAll("[data-close]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
-document.querySelectorAll("[data-home]").forEach(b => { b.onclick = () => { history.replaceState(null, "", baseUrl()); show("v-home"); }; });
-$("go-master").onclick = () => show("v-mstart");
+document.querySelectorAll("[data-home]").forEach(b => { b.onclick = () => { history.replaceState(null, "", baseUrl()); show("v-join"); }; });
 $("m-start").onclick = startMaster;
 $("join-form").onsubmit = e => {
   e.preventDefault();
@@ -993,15 +1063,26 @@ window.addEventListener("online", () => { if (L.on) { L.since = 0; V.since = 0; 
 window.addEventListener("beforeunload", e => { if (M.on && M.live.size) e.preventDefault(); });
 
 function boot() {
+  const given = unpackRelay((location.hash.match(/[&#]t=([\w-]+)/) || [])[1] || "");
+  if (given) { relay = given; store.set("relay", relay); }
   const p = new URLSearchParams(location.hash.slice(1)), obs = cleanCode(p.get("obs")), n = Math.floor(+p.get("cam"));
   if (validCode(obs, 8) && p.get("cam") === "main") return startProgram(obs);
   if (validCode(obs, 8) && n > 0 && n < 100) return startObs(obs, n);
-  const invited = cleanCode(p.get("r")), role = store.get("role", ""), room = store.get("room", "");
+  const invited = cleanCode(p.get("r")), room = store.get("room", "");
+  if (APP === "home") {                                 // اللينكات القديمة تروح لبرنامج المصور
+    if (validCode(invited, 8)) return location.replace(ROOT + "camera/" + location.hash);
+    return show("v-home");
+  }
+  if (APP === "director") return show("v-mstart");
   if (validCode(invited, 8)) openShooter(invited);
-  else if (role === "master") show("v-mstart");
-  else if (role === "listener" && validCode(room, 8)) openShooter(room);
-  else show("v-home");
+  else if (validCode(room, 8)) openShooter(room);
+  else show("v-join");
 }
+// زرار التنزيل بيظهر لما المتصفح يسمح
+let installer = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; document.querySelectorAll("[data-install]").forEach(b => { b.hidden = false; }); });
+window.addEventListener("appinstalled", () => document.querySelectorAll("[data-install]").forEach(b => { b.hidden = true; }));
+document.querySelectorAll("[data-install]").forEach(b => { b.onclick = async () => { if (!installer) return; installer.prompt(); await installer.userChoice; installer = null; b.hidden = true; }; });
 window.addEventListener("hashchange", () => { if (!M.on && !L.on) location.reload(); });
 boot();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register(ROOT + "sw.js", { scope: ROOT }).catch(() => {});

@@ -175,3 +175,25 @@ dialog h2 { font-size: 1.35rem; }
 .mainlink span { flex: 1; font-weight: 700; line-height: 1.4; } .mainlink small { display: block; font-size: .92rem; font-weight: 400; color: var(--soft); } .mainlink small.ok { color: var(--ok); }
 summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: .3em; }
 .cam:not(.air) .lamp:not(:disabled) { background: #56637a; font-weight: 700; }
+details > * + * { margin-top: .6rem; }
+details textarea { width: 100%; font-size: .9rem; }
+details .key { width: 100%; }
+#l-ctl { flex-wrap: wrap; }
+
+/* الصفحة الرئيسية */
+.app-link { display: flex; align-items: center; gap: 1rem; padding: .9rem; border-radius: 7px; color: var(--ink); text-decoration: none; background: var(--cap); box-shadow: 0 3px 0 var(--edge); }
+.app-link img { width: 4rem; height: 4rem; border-radius: 12px; }
+.app-link span { line-height: 1.45; color: var(--soft); } .app-link b { display: block; font-size: 1.3rem; color: var(--ink); }
+
+/* برنامج المصور: أسود زي شاشة كاميرا، وزراير مدورة */
+[data-app=camera] { --body: #000; --well: #17191c; --cap: #2a2d32; --edge: #000; --line: #5b6068; --soft: #b9bec6; }
+[data-app=camera] .key { border-radius: 999px; box-shadow: none; }
+[data-app=camera] .key:active { transform: scale(.97); }
+[data-app=camera] input:not([type=range], [type=checkbox]), [data-app=camera] select { border-radius: 999px; padding-inline: 1.3rem; }
+[data-app=camera] .gate { align-items: stretch; text-align: center; }
+[data-app=camera] .gate .key.main { min-height: 4rem; font-size: 1.25rem; }
+[data-app=camera] dialog { border-radius: 22px; background: #17191c; }
+[data-app=camera] #l-face, [data-app=camera] #l-cue { border-radius: 16px; }
+[data-app=camera] #l-zoomwrap { border-radius: 999px; }
+.lens { width: 7.5rem; height: 7.5rem; margin: 0 auto .5rem; border-radius: 50%; border: .55rem solid #f3f5f8; background: radial-gradient(circle at 36% 34%, #8fb4d8 0 9%, transparent 10%), radial-gradient(circle, #0c1118 0 34%, #22344a 35% 52%, #0c1118 53%); }
+.foot { display: flex; justify-content: center; gap: 1rem; }
