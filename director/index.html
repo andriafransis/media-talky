@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مخرج توكي</title>
+<title>AVA Bigol FOR Live</title>
 <meta name="description" content="شوف الكاميرات ووجّه المصورين وحوّل اللايف">
 <meta name="theme-color" content="#262c35">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="مخرج توكي">
+<meta name="apple-mobile-web-app-title" content="AVA Bigol FOR Live">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/director-192.png">
 <link rel="apple-touch-icon" href="../icons/director-192.png">
@@ -38,20 +38,24 @@
   <header>
     <p id="m-net" role="status">بيتصل…</p>
     <p id="m-live" role="timer" hidden></p>
-    <button class="key" id="m-obs">OBS</button>
+    <select id="m-prof" aria-label="البند: الإعدادات المحفوظة"></select>
+    <button class="key" id="m-golive" data-studio hidden>ابدأ اللايف</button>
+    <button class="key" id="m-obs" data-obs>OBS</button>
     <button class="key ico" id="m-invite"><svg><use href="#i-user-plus"/></svg>ضيف مصور</button>
     <button class="key only" id="m-settings" aria-label="إعدادات"><svg><use href="#i-settings"/></svg></button>
   </header>
 
   <section id="m-mon" class="stage" aria-label="المعاينة والهوا">
-    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><div id="pgm-gfx"></div><p id="pgm-note">افتح لينك المين في OBS</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
-    <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden></div><figcaption><b>المعاينة</b><span id="pvw-name"></span></figcaption></figure>
+    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><video id="pgm-live" muted playsinline hidden></video><div id="pgm-gfx"></div><p id="pgm-note" data-obs>شاشة اللايف مقفولة. دوس «كبّر اللايف»</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
+    <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden><div id="pvw-gfx"></div></div><figcaption><b>المعاينة</b><span id="pvw-name"></span></figcaption></figure>
     <div class="trans">
       <button class="key" id="take-cut">قطع</button>
-      <button class="key" id="take-mix">مزج</button>
-      <select id="mix-ms" aria-label="مدة المزج"><option value="300">0.3 ثانية</option><option value="500">0.5 ثانية</option><option value="1000">1 ثانية</option><option value="2000">2 ثانية</option></select>
+      <button class="key" id="take-mix">تحويل ناعم</button>
+      <select id="mix-kind" aria-label="شكل التحويل"><option value="fade">مزج</option><option value="dip">عن طريق الأسود</option><option value="zoom">زووم ناعم</option><option value="slide">انزلاق</option></select>
+      <select id="mix-ms" aria-label="مدة المزج"><option value="300">0.3 ثانية</option><option value="500">0.5 ثانية</option><option value="1000">1 ثانية</option><option value="2000">2 ثانية</option><option value="3000">3 ثواني</option></select>
       <button class="key" id="m-black" aria-pressed="false">شاشة سودا</button>
     </div>
+    <div class="bigrow"><button class="key" id="m-full">كبّر اللايف</button><select id="m-screen" aria-label="الشاشة اللي اللايف يتكبّر عليها" hidden></select></div>
   </section>
 
   <section class="bank" aria-label="الكاميرات">
@@ -64,7 +68,7 @@
   </section>
 
   <section class="side">
-    <div class="tabs" role="tablist"><button role="tab" data-tab="p-cues" aria-selected="true">الأوامر</button><button role="tab" data-tab="p-gfx" aria-selected="false">الجرافيك</button><button role="tab" data-tab="p-src" aria-selected="false">المصادر</button><button role="tab" data-tab="p-aud" aria-selected="false">الصوت</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="p-cues" aria-selected="true">الأوامر</button><button role="tab" data-tab="p-gfx" aria-selected="false">الجرافيك</button><button role="tab" data-tab="p-ttl" aria-selected="false">التتر</button><button role="tab" data-tab="p-src" aria-selected="false">المصادر</button><button role="tab" data-tab="p-aud" aria-selected="false">الصوت</button><button role="tab" data-tab="p-out" aria-selected="false" data-studio hidden>البث</button></div>
     <div id="p-cues" role="tabpanel">
       <div class="target">
         <p id="m-target"></p>
@@ -79,7 +83,7 @@
       <input id="g-barlabel" class="biginput" maxlength="50" placeholder="مثلاً: كنيسة العذراء مريم بالمطرية" autocomplete="off">
       <h3><label for="g-bartext">الكلام اللي على الشريط</label></h3>
       <textarea id="g-bartext" class="biginput" rows="3" maxlength="600" placeholder="مثلاً: قداس يوم الأربعاء"></textarea>
-      <div class="row gap"><button class="key grow" id="g-bar" aria-pressed="false">اعرض الشريط</button><select id="g-barmove" class="grow" aria-label="حركة الشريط"><option value="1">بيتحرك</option><option value="0">ثابت</option></select><select id="g-barsize" class="grow" aria-label="حجم الشريط"><option value="m">حجم عادي</option><option value="l">حجم كبير</option></select></div>
+      <div class="row gap"><button class="key grow" id="g-bar" aria-pressed="false">اعرض الشريط</button><select id="g-barmove" class="grow" aria-label="حركة الشريط"><option value="1">بيتحرك</option><option value="0">ثابت</option></select><select id="g-barsize" class="grow" aria-label="حجم الشريط"><option value="s">حجم صغير</option><option value="m">حجم عادي</option><option value="l">حجم كبير</option></select></div>
       <h3>الشمال: لوجو الكنيسة وتحته العلامة</h3>
       <div class="row"><button class="key grow" id="g-logo" aria-pressed="false">اعرض لوجو الكنيسة</button><label class="key file">اختار صورة<input type="file" id="g-file" accept="image/*"></label></div>
       <div class="row gap"><select id="g-tag" class="grow" aria-label="العلامة اللي تحت اللوجو"><option value="live">مباشر</option><option value="off">غير مباشر</option><option value="rec">مسجّل</option><option value="auto">تلقائي</option><option value="none">من غير علامة</option></select></div>
@@ -87,6 +91,8 @@
       <div class="row"><button class="key grow" id="g-logo3" aria-pressed="false">اعرض صورة الشفيعة</button><label class="key file">اختار صورة<input type="file" id="g-file3" accept="image/*"></label></div>
       <div class="row gap"><button class="key grow" id="g-logo2" aria-pressed="false">اعرض صورة المناسبة</button><label class="key file">اختار صورة<input type="file" id="g-file2" accept="image/*"></label></div>
       <div class="row gap"><input id="g-occ" class="grow" maxlength="40" placeholder="اسم المناسبة، مثلاً: عيد الاستشهاد" aria-label="اسم المناسبة" autocomplete="off"><button class="key" id="g-occon" aria-pressed="false">اعرض الاسم</button></div>
+      <h3>حركة الصور</h3>
+      <div class="fxgrid"><label for="g-fx">لوجو الكنيسة</label><select id="g-fx"><option value="flip">لفة كل شوية</option><option value="float">طافي بهدوء</option><option value="shine">لمعة بتعدي عليه</option><option value="pulse">نبض ونور</option><option value="swing">بيتمرجح</option><option value="all">لفة ولمعة وطفو</option><option value="none">ثابت من غير حركة</option></select><label for="g-fx2">الشفيعة والمناسبة</label><select id="g-fx2"><option value="flip">لفة كل شوية</option><option value="float">طافي بهدوء</option><option value="shine">لمعة بتعدي عليه</option><option value="pulse">نبض ونور</option><option value="swing">بيتمرجح</option><option value="all">لفة ولمعة وطفو</option><option value="none">ثابت من غير حركة</option></select><label for="g-fxspeed">السرعة</label><select id="g-fxspeed"><option value="s">هادية</option><option value="m">عادية</option><option value="f">سريعة</option></select></div>
       <h3>الساعة والحجم واللون</h3>
       <div class="row"><button class="key grow" id="g-clock" aria-pressed="false">اعرض الساعة</button></div>
       <div class="row gap mid"><label for="g-size">حجم الصور</label><input type="range" id="g-size" class="grow" min="6" max="26"><label for="g-color">لون الهوية</label><input type="color" id="g-color"></div>
@@ -97,7 +103,29 @@
       <ul id="g-slates"></ul>
       <p id="g-msg" class="err" role="alert"></p>
     </div>
+    <div id="p-ttl" role="tabpanel" hidden>
+      <div class="row"><button class="key gkey grow" id="t-in" aria-pressed="false">شغّل تتر البداية</button><button class="key" id="t-try-in">جرّبه في المعاينة</button></div>
+      <div class="row gap"><button class="key gkey grow" id="t-out" aria-pressed="false">شغّل تتر النهاية</button><button class="key" id="t-try-out">جرّبه في المعاينة</button></div>
+      <p id="t-msg" class="err" role="alert"></p>
+      <div data-studio hidden><label class="check"><input type="checkbox" id="t-autoin"><span>اللايف يبدأ بتتر البداية لوحده</span></label><label class="check"><input type="checkbox" id="t-autoout"><span>لما أوقّف، تتر النهاية يطلع الأول وبعدين البث يقفل</span></label></div>
+      <h3>كلام البداية</h3>
+      <div class="fxgrid"><label for="t-church">الكنيسة</label><input id="t-church" maxlength="60" placeholder="" autocomplete="off"><label for="t-head">المناسبة</label><input id="t-head" maxlength="60" placeholder="مثلاً: قداس عيد الميلاد المجيد" autocomplete="off"><label for="t-sub">التاريخ</label><input id="t-sub" maxlength="60" placeholder="مثلاً: الأربعاء 23 ديسمبر 2026" autocomplete="off"></div>
+      <h3>كلام النهاية</h3>
+      <div class="fxgrid"><label for="t-endpre">أول سطر</label><input id="t-endpre" maxlength="60" placeholder="" autocomplete="off"><label for="t-endwho">كنتم مع مين</label><input id="t-endwho" maxlength="60" placeholder="" autocomplete="off"><label for="t-thanks">آخر سطر</label><input id="t-thanks" maxlength="60" placeholder="" autocomplete="off"></div>
+      <h3>طاقم العمل</h3>
+      <ul id="t-crew"></ul>
+      <div class="row gap"><button class="key grow" id="t-add">ضيف سطر</button><button class="key grow" id="t-cams">هات أسامي المصورين</button></div>
+      <label class="check"><input type="checkbox" id="t-increw"><span>الطاقم يظهر في تتر البداية كمان</span></label>
+      <h3>الموسيقى</h3>
+      <div class="row mid"><span id="t-mname" class="grow"></span><button class="key" id="t-nomusic" hidden>شيلها</button><label class="key file">اختار ملف<input type="file" id="t-music" accept="audio/*"></label></div>
+      <h3>الشكل</h3>
+      <div class="fxgrid"><label for="t-len">مدة شاشة الاسم</label><select id="t-len"><option value="6">6 ثواني</option><option value="8">8 ثواني</option><option value="12">12 ثانية</option><option value="18">18 ثانية</option></select><label for="t-bg">الخلفية</label><select id="t-bg"><option value="solid">خلفية سادة بنور هادي</option><option value="cam">الكاميرا باينة من وراه</option></select></div>
+    </div>
     <div id="p-src" role="tabpanel" hidden>
+      <h3><label for="pip-cam">اتنين مع بعض: ده جنب اللي على الهوا</label></h3>
+      <select id="pip-cam"></select>
+      <div class="row gap"><select id="pip-lay" class="grow" aria-label="الشكل"><option value="r">على اليمين</option><option value="l">على الشمال</option><option value="h">نص ونص</option><option value="cr">صغير في ركن اليمين</option><option value="cl">صغير في ركن الشمال</option></select><button class="key gkey grow" id="pip-on" aria-pressed="false">اعرضهم مع بعض</button></div>
+      <label class="slide" for="pip-sz"><span>المساحة</span><input type="range" id="pip-sz" min="15" max="60"></label>
       <h3>كاميرات بسلك: SDI أو HDMI أو RCA على كارت USB</h3>
       <ul id="c-list"></ul>
       <button class="key wide1" id="c-find">دوّر على الكاميرات المتوصلة</button>
@@ -116,19 +144,45 @@
       <label class="key file wide1">اختار فيديو<input type="file" id="y-file" accept="video/*"></label>
       <div id="y-ctl" class="row wrap gap" hidden><button class="key grow" id="y-play">شغّل</button><button class="key" id="y-back">من الأول</button><button class="key only" id="y-close" aria-label="اقفل الفيديو"><svg><use href="#i-trash-2"/></svg></button><span id="y-left"></span><label class="check"><input type="checkbox" id="y-loop"><span>تكرار</span></label></div>
       <p id="y-msg" class="err" role="alert"></p>
-      <h3><label for="pip-cam">كاميرا صغيرة في ركن العرض</label></h3>
-      <select id="pip-cam"></select>
+      <div data-studio hidden>
+        <h3><label for="w-url">فيديو يوتيوب أو صفحة ويب</label></h3>
+        <div class="row"><input id="w-url" class="grow plain" dir="ltr" placeholder="https://youtu.be/…" autocomplete="off" spellcheck="false"><button class="key" id="w-open">افتح</button><button class="key only" id="w-close" aria-label="اقفل الصفحة"><svg><use href="#i-trash-2"/></svg></button></div>
+        <p id="w-msg" class="hint" role="status"></p>
+      </div>
+      <h3><label for="k-src">الكروما: شيل الخلفية الخضرا أو الزرقا</label></h3>
+      <select id="k-src"></select>
+      <div class="row gap"><button class="key grow" id="k-on" aria-pressed="false">ركّب الكروما على الهوا</button></div>
+      <div class="row gap mid"><button class="key" id="k-green">أخضر</button><button class="key" id="k-blue">أزرق</button><label for="k-color">لون تاني</label><input type="color" id="k-color"></div>
+      <label class="slide" for="k-sz"><span>الحجم</span><input type="range" id="k-sz" min="25" max="100"></label>
+      <div class="row gap mid"><label for="k-pos">المكان</label><select id="k-pos" class="grow"><option value="c">في النص</option><option value="r">يمين</option><option value="l">شمال</option></select></div>
+      <label class="slide" for="k-sim"><span>قوة الشيل</span><input type="range" id="k-sim" min="4" max="50"></label>
+      <label class="slide" for="k-smooth"><span>نعومة الحواف</span><input type="range" id="k-smooth" min="0" max="30"></label>
     </div>
     <div id="p-aud" role="tabpanel" hidden>
       <h3>الصوت اللي طالع على اللايف</h3>
       <div id="a-out"></div>
       <h3>مداخل الصوت على الكمبيوتر</h3>
-      <div class="inrow"><label for="a-dev">ساوند الكنيسة</label><select id="a-dev"></select><button class="key gkey" id="a-pc">شغّله</button></div>
+      <div class="inrow"><label for="a-dev">ميكسر الكنيسة</label><select id="a-dev"></select><button class="key gkey" id="a-pc">شغّله</button></div>
       <div class="inrow"><label for="a-dev2">المايك</label><select id="a-dev2"></select><button class="key gkey" id="a-mic">شغّله</button></div>
       <p id="a-msg" class="err" role="alert"></p>
       <h3>المستويات</h3>
       <ul id="mix-list"></ul>
-      <p class="soft">في OBS لازم تعلّم على Control audio via OBS في لينك المين.</p>
+      <p class="soft" data-obs>في OBS لازم تعلّم على Control audio via OBS في لينك المين.</p>
+      <label class="check" data-studio hidden><input type="checkbox" id="o-listen"><span>اسمع صوت اللايف هنا (البس سماعة)</span></label>
+    </div>
+    <div id="p-out" role="tabpanel" hidden>
+      <h3><label for="o-mode">عايز تعمل إيه؟</label></h3>
+      <select id="o-mode"><option value="live">بث بس، من غير حفظ على الجهاز</option><option value="both">بث وحفظ نسخة على الجهاز</option><option value="rec">حفظ على الجهاز بس، من غير بث</option></select>
+      <div id="o-dests"><h3>اللايف يطلع على</h3>
+      <div class="dest"><label class="check"><input type="checkbox" id="o-yt"><span>يوتيوب</span></label><div class="row"><input id="key-yt" type="password" class="grow plain" dir="ltr" autocomplete="off" aria-label="مفتاح يوتيوب"><button class="key" id="save-yt">حفظ</button></div></div>
+      <div class="dest"><label class="check"><input type="checkbox" id="o-fb"><span>فيسبوك</span></label><div class="row"><input id="key-fb" type="password" class="grow plain" dir="ltr" autocomplete="off" aria-label="مفتاح فيسبوك"><button class="key" id="save-fb">حفظ</button></div></div>
+      <div class="dest"><label class="check"><input type="checkbox" id="o-x"><span>سيرفر تاني</span></label><div class="row"><input id="key-x" type="password" class="grow plain" dir="ltr" autocomplete="off" aria-label="مفتاح سيرفر تاني"><button class="key" id="save-x">حفظ</button></div></div>
+      </div>
+      <p id="o-msg" class="err" role="alert"></p>
+      <h3><label for="o-quality">الجودة</label></h3>
+      <select id="o-quality"><option value="1080">1080p، رفع 6.5 ميجا لكل قناة</option><option value="1080h">1080p عالية، رفع 9 ميجا لكل قناة</option><option value="720">720p، رفع 4 ميجا لكل قناة</option></select>
+      <div class="row gap mid"><button class="key grow" id="o-folder">افتح فولدر التسجيلات</button></div>
+      <ul id="o-stats"></ul>
     </div>
     <p id="m-last" role="status"></p>
   </section>
@@ -138,6 +192,20 @@
     <button class="key" id="m-lock" aria-pressed="false"><svg><use href="#i-lock"/></svg>تثبيت</button>
   </footer>
 </main>
+<dialog id="d-pick" class="wide" aria-labelledby="h-pick">
+  <h2 id="h-pick">اختار شاشة أو نافذة</h2>
+  <div id="pick-list"></div>
+  <button class="link" data-close>إلغاء</button>
+</dialog>
+<dialog id="d-prof" class="wide" aria-labelledby="h-prof">
+  <h2 id="h-prof">البنود المحفوظة</h2>
+  <p class="soft">كل بند له لوجوهاته وشريطه وتتره وموسيقته وصوته وملف الـ PDF بتاعه. أي تعديل بيتحفظ لوحده على البند المفتوح.</p>
+  <ul id="pr-list"></ul>
+  <form id="pr-form" class="row"><input id="pr-name" class="grow" maxlength="30" placeholder="بند جديد، مثلاً: إكليل" aria-label="اسم البند الجديد" autocomplete="off"><button class="key" type="submit">ضيف وافتحه</button></form>
+  <div class="row gap"><button class="key grow" id="pr-out">احفظ كل الإعدادات في ملف</button><label class="key file grow">هات إعدادات من ملف<input type="file" id="pr-in" accept=".json,application/json"></label></div>
+  <p id="pr-msg" class="hint" role="status"></p>
+  <button class="key main" data-close>تمام</button>
+</dialog>
 <dialog id="d-invite" aria-labelledby="h-inv">
   <h2 id="h-inv">ضيف مصور</h2>
   <div id="qr" role="img" aria-label="كود QR للدخول"></div>

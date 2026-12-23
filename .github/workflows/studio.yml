@@ -1,0 +1,25 @@
+# بيعمل ملف التسطيب على ويندوز ويحطه في صفحة Releases لوحده
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["studio/**", "*.js", "*.html", "*.css", "director/**", "camera/**", ".github/workflows/studio.yml"]
+permissions:
+  contents: write
+concurrency: windows-app
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: studio } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run dist
+      - shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "AVA Bigol FOR Live" --notes "نزّل الملف وافتحه على ويندوز 10 أو 11."
+          gh release upload app dist/AVA-Bigol-FOR-Live-Setup.exe --clobber

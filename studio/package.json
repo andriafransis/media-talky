@@ -1,0 +1,77 @@
+{
+  "name": "ava-bigol-for-live",
+  "productName": "AVA Bigol FOR Live",
+  "version": "1.0.0",
+  "description": "Live production studio: cameras, media, graphics, audio and streaming",
+  "author": "Andria Fransis",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "ffmpeg-static": "^5.3.0"
+  },
+  "build": {
+    "appId": "com.andriafransis.avabigol",
+    "productName": "AVA Bigol FOR Live",
+    "artifactName": "AVA-Bigol-FOR-Live-Setup.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload-director.js",
+      "preload-program.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "web",
+        "filter": [
+          "*.js",
+          "*.html",
+          "*.css",
+          "director/**",
+          "camera/**",
+          "vendor/**",
+          "icons/**",
+          "!sw.js"
+        ]
+      },
+      {
+        "from": "node_modules/ffmpeg-static/ffmpeg.exe",
+        "to": "ffmpeg.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "AVA Bigol FOR Live"
+    },
+    "electronLanguages": [
+      "ar",
+      "en-US"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/andriafransis/media-talky.git"
+  }
+}

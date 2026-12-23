@@ -1,7 +1,7 @@
 {
   "id": "/media-talky/camera",
-  "name": "كاميرا توكي",
-  "short_name": "كاميرا توكي",
+  "name": "AVA Bigol Camera",
+  "short_name": "AVA Bigol Camera",
   "description": "صوّر للبث واستقبل أوامر المخرج",
   "lang": "ar",
   "dir": "rtl",
