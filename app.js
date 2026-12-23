@@ -92,38 +92,51 @@ function layVideo(v) { // pip = الكاميرا صغيرة في الركن فو
 }
 
 /* ---------- الجرافيك: نفس الرسم على OBS وعلى شاشة الهوا عند المخرج ---------- */
-const GFX0 = { color: "#ffb833", lt: null, logo: "", logoOn: false, pos: "tl", card: null, black: false, bar: null, clock: false, tagMode: "none", tag: "" };
+const GFX0 = { color: "#ffb833", lt: null, logo: "", logoOn: false, logo2: "", logo2On: false, logo3: "", logo3On: false, occ: "", occOn: false, logoSize: 14, card: null, black: false, bar: null, clock: false, tagMode: "none", tag: "" };
 function drawGfx(box, g) {
   if (!box.firstChild) {
     box.className = "gfx";
-    box.innerHTML = '<img class="logo" alt=""><div class="top"><span class="tag"></span><time class="clock"></time></div><div class="lt"><b></b><span></span></div><div class="bar"><b></b><div><p></p></div></div><div class="slate"><strong></strong><time></time></div><div class="black"></div>';
+    box.innerHTML = '<div class="col cl"><img class="logo l1" alt=""><span class="tag"></span></div><div class="col cr"><div><img class="logo l3" alt=""><img class="logo l2" alt=""></div><span class="occ"></span></div><div class="top"><time class="clock"></time></div><div class="lt"><b></b><span></span></div><div class="bar"><b></b><div><p></p></div></div><div class="slate"><strong></strong><time></time></div><div class="black"></div>';
   }
+  redrawGfx.set(box, g);
   const q = c => box.querySelector(c), on = (c, v) => q(c).classList.toggle("on", !!v);
   box.style.setProperty("--brand", /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GFX0.color);
   if (g.lt) { q(".lt b").textContent = g.lt.n; q(".lt span").textContent = g.lt.t; q(".lt span").hidden = !g.lt.t; }
-  if (/^data:image\//.test(g.logo) && q(".logo").getAttribute("src") !== g.logo) q(".logo").src = g.logo;
-  q(".logo").dataset.pos = g.pos;
+  for (const [c, src, show] of [[".l1", g.logo, g.logoOn], [".l2", g.logo2, g.logo2On], [".l3", g.logo3, g.logo3On]]) { // الكنيسة شمال، والشفيعة والمناسبة يمين
+    if (/^data:image\//.test(src) && q(c).getAttribute("src") !== src) q(c).src = src;
+    on(c, show && src);
+  }
+  box.style.setProperty("--logo", Math.max(6, Math.min(26, +g.logoSize || 14)));
   if (g.card) { q(".slate strong").textContent = g.card.text; q(".slate time").dataset.until = g.card.until || ""; }
-  on(".lt", g.lt); on(".logo", g.logoOn && g.logo); on(".slate", g.card); on(".black", g.black);
-  const tag = { live: "مباشر", rec: "مسجّل" }[g.tag] || "";
+  on(".lt", g.lt); on(".slate", g.card); on(".black", g.black);
+  const tag = { live: "مباشر", off: "غير مباشر", rec: "مسجّل" }[g.tag] || "";
   if (tag) { q(".tag").textContent = tag; q(".tag").dataset.k = g.tag; }
+  q(".occ").textContent = g.occ || ""; on(".occ", g.occOn && g.occ);
   on(".tag", tag); on(".clock", g.clock); on(".bar", g.bar && g.bar.on);
-  box.dataset.bar = g.bar && g.bar.on ? "1" : ""; box.dataset.logo = g.logoOn && g.logo ? g.pos : "";
+  box.dataset.bar = g.bar && g.bar.on ? "1" : ""; box.dataset.size = g.bar && g.bar.size === "l" ? "l" : "m";
   if (g.bar && g.bar.on) {
-    const p = q(".bar p"), key = JSON.stringify(g.bar);
+    const p = q(".bar p"), end = q(".top").offsetWidth, key = JSON.stringify([g.bar, end, box.clientWidth]);
+    q(".bar div").style.marginLeft = end + "px"; // مكان الساعة والعلامة محجوز
     q(".bar b").textContent = g.bar.label; q(".bar b").hidden = !g.bar.label;
     if (p.dataset.key !== key) { p.dataset.key = key; p.textContent = g.bar.text; runBar(p, g.bar.move); }
   }
   tickClocks();
 }
 function runBar(p, move) { // العربي بيتحرك من الشمال لليمين
+  p.style.animation = "none"; p.style.fontSize = ""; p.classList.toggle("fixed", !move);
   const W = p.parentNode.clientWidth, w = p.scrollWidth;
-  p.style.animation = "none"; p.classList.toggle("fixed", !move);
+  if (!move && W && w > W * .94) { // الثابت الطويل يصغر شوية، ولو لسه مش مكفي يتحرك
+    const k = W * .94 / w;
+    if (k > .7) p.style.fontSize = k + "em"; else { move = true; p.classList.remove("fixed"); }
+  }
   if (!move || !W) { if (move) p.dataset.key = ""; return; }
   p.style.setProperty("--from", -w + "px"); p.style.setProperty("--to", W + "px"); void p.offsetWidth;
   p.style.animation = `crawl ${((w + W) / (W * .08)).toFixed(1)}s linear infinite`;
 }
-window.addEventListener("resize", () => document.querySelectorAll(".bar.on p:not(.fixed)").forEach(p => runBar(p, true)));
+const redrawGfx = new Map();                        // يعيد القياس لما المقاس يتغير أو الخط يحمّل
+const refit = () => redrawGfx.forEach((g, box) => { const p = box.querySelector(".bar p"); if (p) p.dataset.key = ""; drawGfx(box, g); });
+window.addEventListener("resize", refit);
+if (document.fonts) document.fonts.addEventListener("loadingdone", refit);
 const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = n => String(n).padStart(2, "0"); return (h ? h + ":" : "") + x(m) + ":" + x(t % 60); };
 function tickClocks() {
   const now = new Date().toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit" });
@@ -217,7 +230,9 @@ async function startMaster() {
   keepScreenOn(); stayAlive();
   every(2000, masterTick); every(400, sourceThumbs);
   every(1000, () => { if (DOC.canvas) { const g = DOC.canvas.getContext("2d"); g.drawImage(DOC.canvas, 0, 0, 1, 1, 0, 0, 1, 1); } }); // يفضل يبعت الصفحة الثابتة
-  listInputs().catch(() => {}); paintSrcTab(); renderMixer(true);
+  paintSrcTab(); renderMixer(true); paintInputs();
+  findCaps(false).then(d => d.forEach(x => { if (caps[x.deviceId].on) startCap(x, true); }));
+  listInputs().then(() => { for (const u in INPUTS) if (inputs[u] && inputs[u].on) startInput(u); }).catch(() => {});
   connectMaster();
 }
 function netStatus(text, ok) { $("m-net").textContent = text; $("m-net").classList.toggle("ok", ok); }
@@ -313,7 +328,7 @@ const pipBase = uid => uid === "s-doc" || uid === "s-screen"; // الكامير�
 const pipOn = uid => !!uid && M.pip === uid && pipBase(M.air);
 function addSource(uid, name, stream, { audioOnly = false, el: view = null } = {}) {
   const old = S.items.get(uid);
-  if (old) dropSrc(old);
+  if (old) { dropSrc(old); if (old.stream !== stream) old.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); }
   const it = { uid, name, stream, audioOnly, view, conn: null, call: null, since: 0, badAt: 0 };
   if (!view && !audioOnly) { it.view = document.createElement("video"); it.view.muted = true; it.view.srcObject = stream; it.view.play().catch(() => {}); }
   S.items.set(uid, it);
@@ -384,7 +399,7 @@ function renderSources() {
   $("srcs").replaceChildren(...list.map(it => {
     const c = cards.get(it.uid), air = isAir(it.uid);
     c.li.className = "cam src" + (air ? " air" : M.pvw === it.uid ? " pvw" : "");
-    c.n.textContent = { "s-doc": "عرض", "s-screen": "شاشة", "s-video": "فيديو" }[it.uid]; c.name.textContent = it.title || it.name;
+    c.n.textContent = { "s-doc": "عرض", "s-screen": "شاشة", "s-video": "فيديو" }[it.uid] || "سلك " + it.uid.slice(5); c.name.textContent = it.title || it.name;
     c.st.textContent = progUp() && pcState(it.call) !== "connected" ? "بيتصل…" : "";
     c.lamp.textContent = air ? "على الهوا" : "حوّلها لايف"; c.pick.setAttribute("aria-label", it.name);
     return c.li;
@@ -467,6 +482,58 @@ $("x-screen").onclick = async () => {
   paintSrcTab();
 };
 
+/* كاميرات متوصلة بالكمبيوتر: كارت كابتشر SDI أو HDMI أو RCA لـ USB، أو ويب كام */
+const caps = store.get("caps", {});                  // deviceId -> {n, on, name}
+const capUid = id => "s-cap" + caps[id].n;
+async function findCaps(ask) {
+  $("c-msg").textContent = "";
+  try {
+    let d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "videoinput");
+    if (ask && (!d.length || d.some(x => !x.label))) { // أسماء الأجهزة بتظهر بعد إذن الكاميرا
+      const t = await navigator.mediaDevices.getUserMedia({ video: true }); t.getTracks().forEach(x => x.stop());
+      d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "videoinput");
+    }
+    d = d.filter(x => x.deviceId);
+    for (const x of d) if (!caps[x.deviceId]) { const used = Object.values(caps).map(c => c.n); let n = 1; while (used.includes(n)) n++; caps[x.deviceId] = { n, on: false, name: "" }; }
+    store.set("caps", caps); paintCaps(d);
+    if (ask && !d.length) $("c-msg").textContent = "مفيش كارت كابتشر أو كاميرا ظاهرين. اتأكد إن الـ USB متوصل، وإن الويندوز شايفه.";
+    return d;
+  } catch (e) {
+    if (ask) $("c-msg").textContent = e.name === "NotAllowedError" ? "اسمح بالكاميرا من علامة القفل جنب اللينك." : e.name === "NotFoundError" ? "مفيش كارت كابتشر أو كاميرا متوصلين." : "الكارت مشغول. شيله من OBS أو أي برنامج تاني وجرّب.";
+    return [];
+  }
+}
+let capDevs = [];
+function paintCaps(d = capDevs) {
+  capDevs = d;
+  $("c-list").replaceChildren(...d.map(x => {
+    const c = caps[x.deviceId], on = S.items.has(capUid(x.deviceId)), li = el("li"), inp = el("input"), b = el("button", "key gkey", on ? "وقّفها" : "شغّلها");
+    inp.value = c.name; inp.placeholder = x.label || "كاميرا " + c.n; inp.maxLength = 24; inp.setAttribute("aria-label", "اسم الكاميرا"); inp.title = x.label;
+    inp.onchange = () => { c.name = inp.value.trim(); store.set("caps", caps); const it = S.items.get(capUid(x.deviceId)); if (it) { it.name = c.name || "كاميرا سلك " + c.n; it.title = c.name; renderCams(); renderMixer(true); } };
+    b.setAttribute("aria-pressed", String(on)); b.onclick = () => (on ? stopCap(x.deviceId) : startCap(x));
+    li.append(inp, b);
+    return li;
+  }));
+}
+async function startCap(x, quiet) {
+  const c = caps[x.deviceId], uid = capUid(x.deviceId);
+  const mate = (await navigator.mediaDevices.enumerateDevices()).find(a => a.kind === "audioinput" && a.groupId && a.groupId === x.groupId); // صوت الكارت نفسه
+  const video = { deviceId: { exact: x.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+  try {
+    let st;
+    try { st = await navigator.mediaDevices.getUserMedia({ video, audio: mate ? { deviceId: { exact: mate.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false }); }
+    catch { st = await navigator.mediaDevices.getUserMedia({ video }); }
+    const t = st.getVideoTracks()[0]; t.contentHint = "motion";
+    addSource(uid, c.name || "كاميرا سلك " + c.n, st); S.items.get(uid).title = c.name || x.label.replace(/\s*\(.*\)$/, "").slice(0, 24);
+    t.onended = () => { removeSource(uid); paintCaps(); lastLine("كاميرا السلك اتفصلت، راجع كابل الـ USB", true); };
+    c.on = true; store.set("caps", caps); $("c-msg").textContent = "";
+  } catch { if (!quiet) $("c-msg").textContent = "الكارت مافتحش. لو شغال في OBS أو برنامج تاني، شيله من هناك الأول."; }
+  paintCaps();
+}
+function stopCap(id) { removeSource(capUid(id)); caps[id].on = false; store.set("caps", caps); paintCaps(); }
+$("c-find").onclick = () => findCaps(true);
+navigator.mediaDevices && navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener("devicechange", () => { if (M.on) { findCaps(false); listInputs().catch(() => {}); } });
+
 /* فيديو مسجل */
 const VID = document.createElement("video"); VID.playsInline = true;
 $("y-file").onchange = async e => {
@@ -500,49 +567,101 @@ function sendPip() { if (progUp()) P.conn.send({ t: "pip", uid: M.pip || null })
 
 /* ---------- ميكسر الصوت اللي طالع على البث ---------- */
 let X = { v: 100, mute: false, ch: {}, ...store.get("mixer", {}) };
-const chan = (x, uid) => ({ mode: uid === "s-pc" ? "on" : "follow", v: 100, ...(x.ch[uid] || {}) });
+const isInput = uid => uid === "s-pc" || uid === "s-mic";
+const chan = (x, uid) => ({ mode: isInput(uid) ? "on" : isSrc(uid) ? "follow" : x.def || "follow", v: 100, d: 0, ...(x.ch[uid] || {}) });
 const meters = new Map();
 let mixSig = "";
 function sendMix() { store.set("mixer", X); if (progUp()) P.conn.send({ t: "mix", x: X }); }
+const audible = u => { const m = chan(X, u).mode; return !X.mute && (m === "on" || (m === "follow" && isAir(u))); };
 function renderMixer(force) {
-  const rows = [];
-  for (const u of Object.keys(members).sort((a, b) => members[a].num - members[b].num)) if (M.live.has(u) && M.live.get(u).cam) rows.push({ u, name: label(u) + " " + members[u].name, mic: M.live.get(u).mic });
-  for (const it of S.items.values()) if (it.stream.getAudioTracks().length) rows.push({ u: it.uid, name: it.name, mic: true });
-  const sig = JSON.stringify(rows);
-  if (sig === mixSig && !force) return;
-  mixSig = sig; meters.clear();
+  const rows = [], cams = Object.keys(members).filter(u => M.live.has(u) && M.live.get(u).cam).sort((a, b) => members[a].num - members[b].num);
+  for (const u of ["s-pc", "s-mic"]) if (S.items.has(u)) rows.push({ u, name: S.items.get(u).name, mic: true });
+  for (const it of S.items.values()) if (!isInput(it.uid) && it.stream.getAudioTracks().length) rows.push({ u: it.uid, name: it.name, mic: true });
+  for (const u of cams) rows.push({ u, name: label(u) + " " + members[u].name, mic: !!M.live.get(u).mic });
+  const sig = JSON.stringify([rows, X.out, X.def]);
+  if (sig !== mixSig || force) { mixSig = sig; buildMixer(rows, cams); }
+  for (const li of $("mix-list").querySelectorAll("[data-uid]")) li.dataset.on = audible(li.dataset.uid) ? "1" : "";
+}
+function buildMixer(rows, cams) {
+  meters.clear();
+  // اختيار سريع: مين اللي صوته طالع على اللايف
+  const opts = [["s-pc", "ساوند الكنيسة"], ["s-mic", "المايك"], ["follow", "صوت الكاميرا اللي على الهوا"], ...cams.map(u => [u, "صوت " + label(u) + " بس"])];
+  $("a-out").replaceChildren(...opts.map(([v, t]) => { const b = el("button", "key gkey", t); b.setAttribute("aria-pressed", String(X.out === v)); b.onclick = () => pickOut(v); return b; }));
   const strip = (name, uid, get, set, extra) => {
     const li = el("li"), top = el("div", "row"), n = el("b", "grow", name), sl = el("input"), mt = el("div", "meter"), bar = el("i");
-    sl.type = "range"; sl.min = 0; sl.max = 150; sl.value = get(); sl.setAttribute("aria-label", "صوت " + name);
+    if (uid !== "*") li.dataset.uid = uid;
+    sl.type = "range"; sl.min = 0; sl.max = 150; sl.value = get(); sl.setAttribute("aria-label", "مستوى " + name);
     sl.oninput = () => { set(+sl.value); sendMix(); };
     mt.append(bar); meters.set(uid, bar); top.append(n, ...extra); li.append(top, sl, mt);
     return li;
   };
   const mute = el("button", "key gkey", "كتم الكل"); mute.setAttribute("aria-pressed", String(X.mute));
-  mute.onclick = () => { X.mute = !X.mute; mute.setAttribute("aria-pressed", String(X.mute)); sendMix(); };
+  mute.onclick = () => { X.mute = !X.mute; mute.setAttribute("aria-pressed", String(X.mute)); sendMix(); renderMixer(); };
   $("mix-list").replaceChildren(strip("الصوت الرئيسي", "*", () => X.v, v => { X.v = v; }, [mute]), ...rows.map(w => {
     const set = o => { X.ch[w.u] = { ...chan(X, w.u), ...o }; };
     if (!w.mic) {
       const li = el("li", "row"), b = el("button", "key", "افتح مايك الموبايل");
-      b.onclick = () => { if (isAir(w.u)) return lastLine("انقل الكاميرا من الهوا الأول، عشان الصورة هتقطع لحظة", true); send(M.live.get(w.u), { t: "mic", on: true }); lastLine("المصور لازم يوافق على المايك من موبايله"); };
+      b.onclick = () => askMic(w.u);
       li.append(el("b", "grow", w.name), b); return li;
     }
-    const sel = el("select"); sel.setAttribute("aria-label", "تشغيل صوت " + w.name);
-    sel.append(new Option("مع الصورة", "follow"), new Option("دايماً", "on"), new Option("مقفول", "off")); sel.value = chan(X, w.u).mode;
-    sel.onchange = () => { set({ mode: sel.value }); sendMix(); };
-    return strip(w.name, w.u, () => chan(X, w.u).v, v => set({ v }), [sel]);
+    const sel = el("select"); sel.setAttribute("aria-label", "تشغيل " + w.name);
+    if (!isInput(w.u)) sel.append(new Option("مع الصورة", "follow"));
+    sel.append(new Option("طالع دايماً", "on"), new Option("مقفول", "off")); sel.value = chan(X, w.u).mode;
+    sel.onchange = () => { set({ mode: sel.value }); X.out = ""; sendMix(); renderMixer(true); };
+    const li = strip(w.name, w.u, () => chan(X, w.u).v, v => set({ v }), [sel]);
+    if (isInput(w.u)) { // الصورة بتوصل متأخرة شوية عن الصوت المباشر، فبنأخره لحد ما يركب عليها
+      const lb = el("label", "delay"), t = el("span"), d = el("input"), say = () => { t.textContent = "تأخير الصوت " + d.value + " ملّي ثانية"; };
+      d.type = "range"; d.min = 0; d.max = 800; d.step = 20; d.value = chan(X, w.u).d; say();
+      d.oninput = () => { say(); set({ d: +d.value }); sendMix(); };
+      lb.append(t, d); li.append(lb);
+    }
+    return li;
   }));
 }
-$("a-pc").onclick = async () => {
-  if (S.items.has("s-pc")) { removeSource("s-pc"); $("a-pc").textContent = "شغّل صوت الكمبيوتر"; return; }
+function askMic(u) {
+  if (isAir(u)) return lastLine("انقل الكاميرا من الهوا الأول، عشان الصورة هتقطع لحظة", true);
+  if (M.live.has(u)) send(M.live.get(u), { t: "mic", on: true });
+  lastLine("المصور لازم يوافق على المايك من موبايله");
+}
+async function pickOut(v) {
+  if (isInput(v) && !S.items.has(v) && !(await startInput(v))) return;
+  const keep = u => ({ v: chan(X, u).v, d: chan(X, u).d });
+  for (const u of ["s-pc", "s-mic"]) X.ch[u] = { ...keep(u), mode: u === v ? "on" : "off" };
+  X.def = v === "follow" ? "follow" : "off";
+  for (const u in X.ch) if (!isSrc(u)) X.ch[u] = { v: X.ch[u].v, d: 0 };
+  if (members[v]) { X.ch[v] = { ...keep(v), mode: "on" }; if (M.live.has(v) && !M.live.get(v).mic) askMic(v); }
+  X.out = v; sendMix(); renderMixer(true);
+}
+/* مدخلين من الكمبيوتر: ساوند الكنيسة (الميكسر) زي ما هو، والمايك بتنضيف الدوشة */
+const INPUTS = { "s-pc": { name: "ساوند الكنيسة", dev: "a-dev", btn: "a-pc" }, "s-mic": { name: "المايك", dev: "a-dev2", btn: "a-mic" } };
+const inputs = store.get("inputs", {});
+async function startInput(uid) {
+  const k = INPUTS[uid], id = $(k.dev).value, voice = uid === "s-mic";
   try {
-    const id = $("a-dev").value, st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(id ? { deviceId: { exact: id } } : {}) } });
-    addSource("s-pc", "صوت الكمبيوتر", st, { audioOnly: true }); $("a-pc").textContent = "وقّف صوت الكمبيوتر"; $("a-msg").textContent = "";
-  } catch { $("a-msg").textContent = "مدخل الصوت ده مش شغال. اختار غيره."; }
-};
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: voice, autoGainControl: voice, ...(id ? { deviceId: { exact: id } } : {}) } });
+    addSource(uid, k.name, st, { audioOnly: true });
+    st.getAudioTracks()[0].onended = () => { removeSource(uid); paintInputs(); lastLine(k.name + " اتفصل", true); };
+    inputs[uid] = { id, on: true }; store.set("inputs", inputs); $("a-msg").textContent = ""; paintInputs();
+    return true;
+  } catch { $("a-msg").textContent = k.name + ": المدخل ده مش شغال. اختار غيره من القايمة."; paintInputs(); return false; }
+}
+function stopInput(uid) { removeSource(uid); inputs[uid] = { ...inputs[uid], on: false }; store.set("inputs", inputs); paintInputs(); }
+function paintInputs() { for (const u in INPUTS) { const on = S.items.has(u), b = $(INPUTS[u].btn); b.textContent = on ? "وقّفه" : "شغّله"; b.setAttribute("aria-pressed", String(on)); } }
+for (const u in INPUTS) {
+  $(INPUTS[u].btn).onclick = () => (S.items.has(u) ? stopInput(u) : startInput(u));
+  $(INPUTS[u].dev).onchange = () => { inputs[u] = { ...inputs[u], id: $(INPUTS[u].dev).value }; store.set("inputs", inputs); if (S.items.has(u)) startInput(u); };
+}
 async function listInputs() {
-  const cur = $("a-dev").value, d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "audioinput");
-  $("a-dev").replaceChildren(...d.map((x, i) => new Option(x.label || "مدخل " + (i + 1), x.deviceId))); if (cur) $("a-dev").value = cur;
+  const d = (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === "audioinput" && x.deviceId !== "communications");
+  for (const u in INPUTS) {
+    const sel = $(INPUTS[u].dev), want = (inputs[u] && inputs[u].id) || sel.value;
+    sel.replaceChildren(...d.map((x, i) => new Option(x.label || "مدخل " + (i + 1), x.deviceId))); if (d.some(x => x.deviceId === want)) sel.value = want;
+  }
+}
+// لو مايك المخرج هو نفسه اللي طالع على اللايف: يتكتم على اللايف وهو بيدي الأوامر
+function guardTalk() {
+  const dev = t => t && t.getSettings().deviceId, mine = M.stream && dev(M.stream.getAudioTracks()[0]);
+  for (const u in INPUTS) { const it = S.items.get(u), t = it && it.stream.getAudioTracks()[0]; if (t) t.enabled = !(M.talking && dev(t) === mine); }
 }
 function onLevels(l) { for (const [u, bar] of meters) { const v = Math.min(1, l[u] || 0); bar.dataset.v = v; bar.style.clipPath = `inset(0 0 0 ${(100 - Math.sqrt(v) * 100).toFixed(0)}%)`; } }
 
@@ -685,15 +804,16 @@ $("t-all").onclick = () => { M.sel.clear(); targetChanged(); };
 $("t-edit").onclick = () => editMember([...M.sel][0]);
 
 /* لوحة الجرافيك */
-function autoTag() { // تلقائي: الفيديو المسجل = مسجّل، وأي حاجة تانية = مباشر
-  const t = G.tagMode === "auto" ? (M.air === "s-video" ? "rec" : "live") : G.tagMode === "none" ? "" : G.tagMode;
+function autoTag() { // تلقائي: الفيديو المسجل = غير مباشر، وأي حاجة تانية = مباشر
+  const t = G.tagMode === "auto" ? (M.air === "s-video" ? "off" : "live") : G.tagMode === "none" ? "" : G.tagMode;
   if (t !== G.tag) { G.tag = t; sendGfx(); }
 }
 $("g-tag").onchange = e => { G.tagMode = e.target.value; G.tag = "?"; autoTag(); };
 $("g-clock").onclick = () => { G.clock = !G.clock; sendGfx(); };
-const barNow = on => ({ on, label: $("g-barlabel").value.trim(), text: $("g-bartext").value.trim(), move: $("g-barmove").value === "1" });
+let barT = null;
+const barNow = on => ({ on, label: $("g-barlabel").value.trim(), text: $("g-bartext").value.trim(), move: $("g-barmove").value === "1", size: $("g-barsize").value });
 $("g-bar").onclick = () => { const on = !(G.bar && G.bar.on); if (on && !$("g-bartext").value.trim()) { $("g-bartext").focus(); return; } G.bar = barNow(on); sendGfx(); };
-["g-barlabel", "g-bartext", "g-barmove"].forEach(i => { $(i).onchange = () => { G.bar = barNow(!!(G.bar && G.bar.on)); sendGfx(); }; });
+["g-barlabel", "g-bartext", "g-barmove", "g-barsize"].forEach(i => { $(i).onchange = () => { G.bar = barNow(!!(G.bar && G.bar.on)); sendGfx(); }; });
 function sendGfx() {
   store.set("gfx", G);
   if (progUp()) P.conn.send({ t: "gfx", g: G });
@@ -717,15 +837,19 @@ function paintGfx() {
     li.append(inp, min, b);
     return li;
   }));
-  $("g-logo").disabled = !G.logo; $("g-logo").setAttribute("aria-pressed", String(!!(G.logoOn && G.logo)));
-  $("g-logo").textContent = G.logoOn && G.logo ? "شيل اللوجو" : "اعرض اللوجو";
-  $("g-pos").value = G.pos; $("g-color").value = G.color;
+  for (const [id, src, on, what] of [["g-logo", G.logo, G.logoOn, "لوجو الكنيسة"], ["g-logo2", G.logo2, G.logo2On, "صورة المناسبة"], ["g-logo3", G.logo3, G.logo3On, "صورة الشفيعة"]]) {
+    $(id).disabled = !src; $(id).setAttribute("aria-pressed", String(!!(on && src))); $(id).textContent = (on && src ? "شيل " : "اعرض ") + what;
+  }
+  $("g-occon").setAttribute("aria-pressed", String(!!(G.occOn && G.occ))); $("g-occon").textContent = G.occOn && G.occ ? "شيل الاسم" : "اعرض الاسم";
+  if (document.activeElement !== $("g-occ")) $("g-occ").value = G.occ;
+  $("g-size").value = G.logoSize; $("g-color").value = G.color;
   $("m-black").setAttribute("aria-pressed", String(G.black));
   $("g-tag").value = G.tagMode; $("g-clock").setAttribute("aria-pressed", String(!!G.clock)); $("g-clock").textContent = G.clock ? "شيل الساعة" : "اعرض الساعة";
   const b = G.bar || { on: false, label: "", text: "", move: true };
-  if (document.activeElement !== $("g-bartext")) $("g-bartext").value = b.text; if (document.activeElement !== $("g-barlabel")) $("g-barlabel").value = b.label; $("g-barmove").value = b.move ? "1" : "0";
+  if (document.activeElement !== $("g-bartext")) $("g-bartext").value = b.text; if (document.activeElement !== $("g-barlabel")) $("g-barlabel").value = b.label; $("g-barmove").value = b.move ? "1" : "0"; $("g-barsize").value = b.size === "l" ? "l" : "m";
   $("g-bar").setAttribute("aria-pressed", String(b.on)); $("g-bar").textContent = b.on ? "شيل الشريط" : "اعرض الشريط";
 }
+for (const i of ["g-barlabel", "g-bartext"]) $(i).oninput = () => { if (G.bar && G.bar.on) { clearTimeout(barT); barT = setTimeout(() => { G.bar = barNow(true); sendGfx(); }, 700); } };
 $("g-form").onsubmit = e => {
   e.preventDefault();
   const n = $("g-name").value.trim(), t = $("g-title").value.trim();
@@ -733,18 +857,22 @@ $("g-form").onsubmit = e => {
   people.push({ n, t }); store.set("people", people); $("g-name").value = $("g-title").value = ""; paintGfx();
 };
 $("g-logo").onclick = () => { G.logoOn = !G.logoOn; sendGfx(); };
-$("g-pos").onchange = e => { G.pos = e.target.value; sendGfx(); };
+$("g-logo2").onclick = () => { G.logo2On = !G.logo2On; sendGfx(); };
+$("g-logo3").onclick = () => { G.logo3On = !G.logo3On; sendGfx(); };
+$("g-occon").onclick = () => { G.occ = $("g-occ").value.trim(); if (!G.occ) return $("g-occ").focus(); G.occOn = !G.occOn; sendGfx(); };
+$("g-occ").onchange = () => { G.occ = $("g-occ").value.trim(); sendGfx(); };
+$("g-size").oninput = e => { G.logoSize = +e.target.value; sendGfx(); };
 $("g-color").oninput = e => { G.color = e.target.value; sendGfx(); };
 $("m-black").onclick = () => { G.black = !G.black; sendGfx(); };
-$("g-file").onchange = async e => {
+for (const [id, key] of [["g-file", "logo"], ["g-file2", "logo2"], ["g-file3", "logo3"]]) $(id).onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
   try {
     const url = URL.createObjectURL(f), im = new Image(); im.src = url; await im.decode();
-    const k = Math.min(1, 480 / Math.max(im.width || 480, im.height || 480)), cv = document.createElement("canvas");
+    const k = Math.min(1, 640 / Math.max(im.width || 480, im.height || 480)), cv = document.createElement("canvas");
     cv.width = Math.max(1, (im.width || 480) * k); cv.height = Math.max(1, (im.height || 480) * k);
     cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
-    G.logo = cv.toDataURL("image/webp", .92); G.logoOn = true; $("g-msg").textContent = ""; sendGfx();
+    G[key] = cv.toDataURL("image/webp", .92); G[key + "On"] = true; $("g-msg").textContent = ""; sendGfx();
   } catch { $("g-msg").textContent = "الصورة دي مافتحتش. جرّب PNG أو JPG."; }
 };
 $("take-cut").onclick = () => take(0);
@@ -891,6 +1019,7 @@ function stopTalk() {
   paintTalk();
 }
 function paintTalk() {
+  guardTalk();
   $("ptt").setAttribute("aria-pressed", String(M.talking));
   $("ptt-label").textContent = (M.talking ? "بتكلم " : "اتكلم مع ") + targetText();
   if (!M.talking) $("ptt-meter").style.transform = "scaleX(0)";
@@ -1424,13 +1553,13 @@ function startProgram(room) {
     if (c.au) { c.au.src.disconnect(); c.au.gain.disconnect(); c.au = null; }
     const a = c.video.srcObject ? c.video.srcObject.getAudioTracks() : [];
     if (!a.length) return;
-    const src = ax.createMediaStreamSource(new MediaStream(a)), gain = ax.createGain(), an = ax.createAnalyser();
-    gain.gain.value = 0; an.fftSize = 8192; src.connect(gain).connect(an).connect(out); c.au = { src, gain, an };
+    const src = ax.createMediaStreamSource(new MediaStream(a)), gain = ax.createGain(), an = ax.createAnalyser(), late = ax.createDelay(1);
+    gain.gain.value = 0; an.fftSize = 8192; src.connect(late).connect(gain).connect(an).connect(out); c.au = { src, gain, an, late };
   };
   const pipShown = uid => uid === pip && pipBase(main);
   const gains = () => {
     out.gain.setTargetAtTime(x.mute ? 0 : x.v / 100, ax.currentTime, .03);
-    for (const [uid, c] of cams) if (c.au) { const h = chan(x, uid); c.au.gain.gain.setTargetAtTime(h.mode === "on" || (h.mode === "follow" && (uid === main || pipShown(uid))) ? h.v / 100 : 0, ax.currentTime, .06); }
+    for (const [uid, c] of cams) if (c.au) { const h = chan(x, uid); c.au.late.delayTime.setTargetAtTime(Math.min(.8, h.d / 1000), ax.currentTime, .05); c.au.gain.gain.setTargetAtTime(h.mode === "on" || (h.mode === "follow" && (uid === main || pipShown(uid))) ? h.v / 100 : 0, ax.currentTime, .06); }
   };
   const peak = an => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); let k = 0; for (const v of b) k = Math.max(k, Math.abs(v)); return +k.toFixed(3); };
   every(150, () => {

@@ -302,3 +302,33 @@ input[type=color] { width: 3.4rem !important; padding: .25rem !important; }
 @media (min-width: 60rem) { .bank { grid-template-columns: repeat(auto-fill, minmax(9.6rem, 1fr)); } .bank .pick .meta { font-size: .74rem; } }
 @media (max-width: 59.99rem) { .console { grid-template-columns: minmax(0, 1fr); } }
 .console > *, #p-src, #d-ctl { min-width: 0; }
+
+/* الشريط الأوسع، والساعة والعلامة تحت على الشمال، ولوجو في كل ناحية */
+.gfx { --bh: 9.5cqh; --fs: 2.7cqw; } .gfx[data-size=l] { --bh: 13cqh; --fs: 3.7cqw; }
+.gfx .bar { height: var(--bh); font-size: var(--fs); line-height: calc(var(--bh) * .95); } .gfx .bar b { font-size: 1.12em; padding: 0 2.2cqw; max-width: 60cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gfx .top, .gfx[data-logo=tr] .top { top: auto; right: auto; left: 3.4cqw; bottom: 5cqh; gap: 0; z-index: 2; font-size: 2.3cqw; }
+.gfx[data-bar="1"] .top { left: 0; bottom: 0; height: var(--bh); font-size: calc(var(--fs) * .95); line-height: calc(var(--bh) * .95); }
+.gfx[data-bar="1"] .top > * { padding-block: 0; } .gfx .clock { background: #2d3643; } .gfx[data-bar="1"] .clock { box-shadow: 1px 0 0 #12161c; }
+.gfx .lt { z-index: 1; } .gfx[data-bar="1"] .lt { bottom: calc(var(--bh) + 4.5cqh); }
+.gfx .slate, .gfx .black { z-index: 4; }
+.gfx .logo { top: 4.5cqh; max-width: calc(var(--logo) * 1.35cqw); max-height: calc(var(--logo) * 1.6cqh); width: auto; height: auto; }
+.gfx .l1 { left: 3cqw; } .gfx .l2 { right: 3cqw; }
+.biginput { width: 100%; font-size: 1.15rem !important; min-height: 3.4rem !important; } textarea.biginput { resize: vertical; line-height: 1.6; padding: .6rem .8rem; }
+.row.mid { align-items: center; } .row.mid label { white-space: nowrap; }
+#a-out { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; } #a-out .key { text-align: center; }
+#a-out [aria-pressed=true], .inrow [aria-pressed=true] { background: var(--pvw) !important; color: #04150c !important; font-weight: 700; }
+.inrow { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 5rem; gap: .5rem; align-items: center; margin-bottom: .45rem; } .inrow .gkey { text-align: center; padding-inline: .3rem; }
+#mix-list li[data-on="1"] b::after { content: "طالع"; margin-inline-start: .6rem; padding: 0 .5rem; border-radius: 3px; background: var(--pvw); color: #04150c; font-size: .85rem; }
+.delay { display: flex; align-items: center; gap: .6rem; font-size: .92rem; font-weight: 400; color: var(--soft); } .delay span { flex: 0 0 11.5rem; }
+#g-logo2[aria-pressed=true] { background: var(--air); color: #fff; }
+.bar p { padding-inline: .3em; }
+#c-list li { display: flex; gap: .45rem; margin-bottom: .45rem; } #c-list input { flex: 1; min-width: 0; } #c-list .gkey { flex: 0 0 6rem; text-align: center; } #c-list [aria-pressed=true] { background: var(--pvw); color: #04150c; }
+
+/* عمود شمال: لوجو وتحته العلامة. عمود يمين: الشفيعة والمناسبة وتحتهم الاسم */
+.gfx .col { position: absolute; top: 4.5cqh; display: flex; flex-direction: column; align-items: center; gap: 1.3cqh; } .gfx .cl { left: 3cqw; } .gfx .cr { right: 3cqw; }
+.gfx .cr > div { display: flex; align-items: center; gap: 1.2cqw; }
+.gfx .col .logo { position: static; display: none; opacity: 1; animation: gfxin .4s; } .gfx .col .logo.on { display: block; }
+.gfx .col span { display: none; padding: .3cqh 1.4cqw .6cqh; font-size: 2.1cqw; font-weight: 700; line-height: 1.5; white-space: nowrap; animation: gfxin .4s; } .gfx .col span.on { display: block; }
+.gfx .tag[data-k=off], .gfx .tag[data-k=rec] { background: #46505e; } .gfx .occ { background: #fff; color: #12161c; border-bottom: .5cqh solid var(--brand); }
+@keyframes gfxin { from { opacity: 0; } }
+#g-logo3[aria-pressed=true], #g-occon[aria-pressed=true] { background: var(--air); color: #fff; }

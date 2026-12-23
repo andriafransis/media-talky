@@ -75,21 +75,33 @@
       <button class="note" id="rec-note" hidden><svg><use href="#i-mic"/></svg><span>سجّل الأوامر بصوتك مرة واحدة، والمصور يسمعها منك بدوسة</span></button>
     </div>
     <div id="p-gfx" role="tabpanel" hidden>
-      <h3>الشريط اللي تحت</h3>
-      <div class="row"><input id="g-barlabel" class="num2" maxlength="24" placeholder="اسم الكنيسة" aria-label="عنوان الشريط" autocomplete="off"><input id="g-bartext" class="grow" maxlength="400" placeholder="الكلام اللي يعدّي على الشريط" aria-label="كلام الشريط" autocomplete="off"></div>
-      <div class="row gap"><button class="key grow" id="g-bar" aria-pressed="false">اعرض الشريط</button><select id="g-barmove" class="grow" aria-label="حركة الشريط"><option value="1">بيتحرك</option><option value="0">ثابت</option></select></div>
-      <h3>الساعة والعلامة</h3>
-      <div class="row"><button class="key grow" id="g-clock" aria-pressed="false">اعرض الساعة</button><select id="g-tag" class="grow" aria-label="علامة مباشر أو مسجل"><option value="none">من غير علامة</option><option value="auto">تلقائي</option><option value="live">مباشر</option><option value="rec">مسجّل</option></select></div>
+      <h3><label for="g-barlabel">اسم الكنيسة</label></h3>
+      <input id="g-barlabel" class="biginput" maxlength="50" placeholder="مثلاً: كنيسة العذراء مريم بالمطرية" autocomplete="off">
+      <h3><label for="g-bartext">الكلام اللي على الشريط</label></h3>
+      <textarea id="g-bartext" class="biginput" rows="3" maxlength="600" placeholder="مثلاً: قداس يوم الأربعاء"></textarea>
+      <div class="row gap"><button class="key grow" id="g-bar" aria-pressed="false">اعرض الشريط</button><select id="g-barmove" class="grow" aria-label="حركة الشريط"><option value="1">بيتحرك</option><option value="0">ثابت</option></select><select id="g-barsize" class="grow" aria-label="حجم الشريط"><option value="m">حجم عادي</option><option value="l">حجم كبير</option></select></div>
+      <h3>الشمال: لوجو الكنيسة وتحته العلامة</h3>
+      <div class="row"><button class="key grow" id="g-logo" aria-pressed="false">اعرض لوجو الكنيسة</button><label class="key file">اختار صورة<input type="file" id="g-file" accept="image/*"></label></div>
+      <div class="row gap"><select id="g-tag" class="grow" aria-label="العلامة اللي تحت اللوجو"><option value="live">مباشر</option><option value="off">غير مباشر</option><option value="rec">مسجّل</option><option value="auto">تلقائي</option><option value="none">من غير علامة</option></select></div>
+      <h3>اليمين: الشفيعة والمناسبة</h3>
+      <div class="row"><button class="key grow" id="g-logo3" aria-pressed="false">اعرض صورة الشفيعة</button><label class="key file">اختار صورة<input type="file" id="g-file3" accept="image/*"></label></div>
+      <div class="row gap"><button class="key grow" id="g-logo2" aria-pressed="false">اعرض صورة المناسبة</button><label class="key file">اختار صورة<input type="file" id="g-file2" accept="image/*"></label></div>
+      <div class="row gap"><input id="g-occ" class="grow" maxlength="40" placeholder="اسم المناسبة، مثلاً: عيد الاستشهاد" aria-label="اسم المناسبة" autocomplete="off"><button class="key" id="g-occon" aria-pressed="false">اعرض الاسم</button></div>
+      <h3>الساعة والحجم واللون</h3>
+      <div class="row"><button class="key grow" id="g-clock" aria-pressed="false">اعرض الساعة</button></div>
+      <div class="row gap mid"><label for="g-size">حجم الصور</label><input type="range" id="g-size" class="grow" min="6" max="26"><label for="g-color">لون الهوية</label><input type="color" id="g-color"></div>
       <h3>أسماء على الشاشة</h3>
       <ul id="g-people"></ul>
       <form id="g-form" class="row"><input id="g-name" class="grow" maxlength="40" placeholder="الاسم" aria-label="الاسم" autocomplete="off"><input id="g-title" class="grow" maxlength="60" placeholder="الصفة" aria-label="الصفة" autocomplete="off"><button class="key only" aria-label="ضيف الاسم"><svg><use href="#i-plus"/></svg></button></form>
       <h3>شاشات جاهزة، وجنبها عداد بالدقايق</h3>
       <ul id="g-slates"></ul>
-      <h3>اللوجو واللون</h3>
-      <div class="row wrap"><button class="key grow" id="g-logo" aria-pressed="false">اعرض اللوجو</button><label class="key file grow">اختار لوجو<input type="file" id="g-file" accept="image/*"></label><select id="g-pos" class="grow" aria-label="مكان اللوجو"><option value="tl">فوق شمال</option><option value="tr">فوق يمين</option><option value="bl">تحت شمال</option></select><input type="color" id="g-color" aria-label="لون الهوية"></div>
       <p id="g-msg" class="err" role="alert"></p>
     </div>
     <div id="p-src" role="tabpanel" hidden>
+      <h3>كاميرات بسلك: SDI أو HDMI أو RCA على كارت USB</h3>
+      <ul id="c-list"></ul>
+      <button class="key wide1" id="c-find">دوّر على الكاميرات المتوصلة</button>
+      <p id="c-msg" class="err" role="alert"></p>
       <h3>عرض PDF أو PowerPoint أو صور</h3>
       <div class="row wrap"><label class="key file grow">اختار ملف<input type="file" id="d-file" multiple accept=".pdf,.ppt,.pptx,image/*"></label></div>
       <p id="d-msg" class="hint" role="status"></p>
@@ -108,10 +120,14 @@
       <select id="pip-cam"></select>
     </div>
     <div id="p-aud" role="tabpanel" hidden>
-      <ul id="mix-list"></ul>
-      <h3><label for="a-dev">صوت من الكمبيوتر، مايك أو ميكسر</label></h3>
-      <div class="row wrap"><select id="a-dev" class="grow"></select><button class="key grow" id="a-pc">شغّل صوت الكمبيوتر</button></div>
+      <h3>الصوت اللي طالع على اللايف</h3>
+      <div id="a-out"></div>
+      <h3>مداخل الصوت على الكمبيوتر</h3>
+      <div class="inrow"><label for="a-dev">ساوند الكنيسة</label><select id="a-dev"></select><button class="key gkey" id="a-pc">شغّله</button></div>
+      <div class="inrow"><label for="a-dev2">المايك</label><select id="a-dev2"></select><button class="key gkey" id="a-mic">شغّله</button></div>
       <p id="a-msg" class="err" role="alert"></p>
+      <h3>المستويات</h3>
+      <ul id="mix-list"></ul>
       <p class="soft">في OBS لازم تعلّم على Control audio via OBS في لينك المين.</p>
     </div>
     <p id="m-last" role="status"></p>
