@@ -265,3 +265,40 @@ input[type=color] { width: 3.4rem !important; padding: .25rem !important; }
 .cam #l-ok { position: absolute; z-index: 3; bottom: 1.1rem; right: 1.2rem; }
 @media (orientation: portrait) { .cam #l-ok { bottom: 11rem; right: auto; left: 50%; transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .gkey, .key { transition: none; } }
+
+/* المصادر والميكسر */
+.row.gap { margin-top: .45rem; } .num2 { flex: 0 1 9rem; min-width: 0; } .wide1 { width: 100%; }
+.hint { color: var(--talk); } .hint:empty { display: none; }
+#srcs { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; padding: .45rem; margin-top: .5rem; background: var(--well); border-radius: 7px; } #srcs:empty { display: none; }
+.cam.src .n { font-size: 1.05rem; padding: .3rem .6rem; } .cam.src .pick img { object-fit: contain; }
+#d-ctl > .row { align-items: center; margin-top: .5rem; } #d-count { min-width: 5rem; text-align: center; }
+#d-strip { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem .2rem; }
+.pg { position: relative; flex: none; width: 7.6rem; aspect-ratio: 16/9; padding: 0; background: #000; border: 3px solid transparent; border-radius: 4px; overflow: hidden; display: grid; place-items: center; }
+.pg canvas { max-width: 100%; max-height: 100%; } .pg[aria-current=true] { border-color: var(--talk); }
+.pg i { position: absolute; bottom: 0; right: 0; padding: 0 .4rem; font-style: normal; font-size: .85rem; background: rgb(18 22 28 / .85); }
+#y-ctl { align-items: center; } #y-left { font-variant-numeric: tabular-nums; }
+#mix-list li { padding: .6rem 0; border-bottom: 1px solid var(--line); } #mix-list .row { align-items: center; } #mix-list select { width: auto; flex: 0 0 8rem; } #mix-list .gkey { flex: none; }
+.meter { height: .5rem; background: var(--well); border-radius: 2px; overflow: hidden; } .meter i { display: block; height: 100%; background: linear-gradient(to left, var(--pvw) 65%, var(--talk) 85%, var(--air)); clip-path: inset(0 0 0 100%); transition: clip-path .12s linear; }
+#g-clock[aria-pressed=true], #g-bar[aria-pressed=true] { background: var(--air); color: #fff; }
+.scr #pgm-pip { position: absolute; left: 3%; top: 58%; width: 27%; height: 27%; object-fit: contain; }
+@media (min-width: 60rem) { #srcs { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }
+
+/* الشريط والساعة والعلامة */
+.gfx .top { position: absolute; top: 5cqh; right: 3.4cqw; display: flex; gap: .8cqw; align-items: stretch; font-size: 2cqw; line-height: 1.5; }
+.gfx[data-logo=tr] .top { right: auto; left: 3.4cqw; }
+.top > * { display: none; padding: .2cqh 1.2cqw .5cqh; font-weight: 700; } .top > .on { display: block; }
+.gfx .tag { background: #d62f27; color: #fff; } .gfx .tag[data-k=rec] { background: #46505e; }
+.gfx .clock { background: #12161c; color: #fff; font-variant-numeric: tabular-nums; }
+.gfx .bar { position: absolute; inset: auto 0 0 0; height: 7.4cqh; display: flex; background: #12161c; color: #fff; font-size: 2.3cqw; line-height: 7cqh; transform: translateY(101%); transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.gfx .bar.on { transform: none; } .bar b { flex: none; padding: 0 1.8cqw; background: var(--brand); color: #12161c; }
+.bar div { position: relative; flex: 1; min-width: 0; overflow: hidden; } .bar p { position: absolute; left: 0; top: 0; white-space: nowrap; margin: 0; will-change: transform; } .bar p.fixed { left: auto; right: 1.8cqw; }
+@keyframes crawl { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+.gfx .lt { transition: clip-path .45s cubic-bezier(.2, .7, .2, 1), bottom .45s; } .gfx[data-bar="1"] .lt { bottom: 12.5cqh; } .gfx[data-bar="1"] .logo[data-pos=bl] { bottom: 11cqh; }
+#v-main video.pip { box-shadow: 0 0 0 .22vw #fff; background: #000; }
+
+/* الكاميرات والمصادر في شبكة واحدة */
+.bank { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .5rem; align-content: start; background: var(--well); border-radius: 7px; }
+#cams, #srcs { display: contents; } .bank .empty { grid-column: 1 / -1; padding: .6rem; }
+@media (min-width: 60rem) { .bank { grid-template-columns: repeat(auto-fill, minmax(9.6rem, 1fr)); } .bank .pick .meta { font-size: .74rem; } }
+@media (max-width: 59.99rem) { .console { grid-template-columns: minmax(0, 1fr); } }
+.console > *, #p-src, #d-ctl { min-width: 0; }

@@ -44,7 +44,7 @@
   </header>
 
   <section id="m-mon" class="stage" aria-label="المعاينة والهوا">
-    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><div id="pgm-gfx"></div><p id="pgm-note">افتح لينك المين في OBS</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
+    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><div id="pgm-gfx"></div><p id="pgm-note">افتح لينك المين في OBS</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
     <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden></div><figcaption><b>المعاينة</b><span id="pvw-name"></span></figcaption></figure>
     <div class="trans">
       <button class="key" id="take-cut">قطع</button>
@@ -56,6 +56,7 @@
 
   <section class="bank" aria-label="الكاميرات">
     <ul id="cams"></ul>
+    <ul id="srcs"></ul>
     <div id="m-empty" class="empty">
       <p id="m-hint">مفيش كاميرات لسه. ابعت لينك الدخول للمصورين، وكل واحد يظهر هنا أول ما يبدأ.</p>
       <button class="key" id="m-invite2">ابعت لينك الدخول</button>
@@ -63,7 +64,7 @@
   </section>
 
   <section class="side">
-    <div class="tabs" role="tablist"><button role="tab" data-tab="p-cues" aria-selected="true">الأوامر</button><button role="tab" data-tab="p-gfx" aria-selected="false">الجرافيك</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="p-cues" aria-selected="true">الأوامر</button><button role="tab" data-tab="p-gfx" aria-selected="false">الجرافيك</button><button role="tab" data-tab="p-src" aria-selected="false">المصادر</button><button role="tab" data-tab="p-aud" aria-selected="false">الصوت</button></div>
     <div id="p-cues" role="tabpanel">
       <div class="target">
         <p id="m-target"></p>
@@ -74,14 +75,44 @@
       <button class="note" id="rec-note" hidden><svg><use href="#i-mic"/></svg><span>سجّل الأوامر بصوتك مرة واحدة، والمصور يسمعها منك بدوسة</span></button>
     </div>
     <div id="p-gfx" role="tabpanel" hidden>
+      <h3>الشريط اللي تحت</h3>
+      <div class="row"><input id="g-barlabel" class="num2" maxlength="24" placeholder="اسم الكنيسة" aria-label="عنوان الشريط" autocomplete="off"><input id="g-bartext" class="grow" maxlength="400" placeholder="الكلام اللي يعدّي على الشريط" aria-label="كلام الشريط" autocomplete="off"></div>
+      <div class="row gap"><button class="key grow" id="g-bar" aria-pressed="false">اعرض الشريط</button><select id="g-barmove" class="grow" aria-label="حركة الشريط"><option value="1">بيتحرك</option><option value="0">ثابت</option></select></div>
+      <h3>الساعة والعلامة</h3>
+      <div class="row"><button class="key grow" id="g-clock" aria-pressed="false">اعرض الساعة</button><select id="g-tag" class="grow" aria-label="علامة مباشر أو مسجل"><option value="none">من غير علامة</option><option value="auto">تلقائي</option><option value="live">مباشر</option><option value="rec">مسجّل</option></select></div>
       <h3>أسماء على الشاشة</h3>
       <ul id="g-people"></ul>
       <form id="g-form" class="row"><input id="g-name" class="grow" maxlength="40" placeholder="الاسم" aria-label="الاسم" autocomplete="off"><input id="g-title" class="grow" maxlength="60" placeholder="الصفة" aria-label="الصفة" autocomplete="off"><button class="key only" aria-label="ضيف الاسم"><svg><use href="#i-plus"/></svg></button></form>
       <h3>شاشات جاهزة، وجنبها عداد بالدقايق</h3>
       <ul id="g-slates"></ul>
       <h3>اللوجو واللون</h3>
-      <div class="row wrap"><button class="key grow" id="g-logo" aria-pressed="false">اعرض اللوجو</button><label class="key file grow">اختار صورة<input type="file" id="g-file" accept="image/*"></label><select id="g-pos" class="grow" aria-label="مكان اللوجو"><option value="tl">فوق شمال</option><option value="tr">فوق يمين</option><option value="bl">تحت شمال</option></select><input type="color" id="g-color" aria-label="لون الهوية"></div>
+      <div class="row wrap"><button class="key grow" id="g-logo" aria-pressed="false">اعرض اللوجو</button><label class="key file grow">اختار لوجو<input type="file" id="g-file" accept="image/*"></label><select id="g-pos" class="grow" aria-label="مكان اللوجو"><option value="tl">فوق شمال</option><option value="tr">فوق يمين</option><option value="bl">تحت شمال</option></select><input type="color" id="g-color" aria-label="لون الهوية"></div>
       <p id="g-msg" class="err" role="alert"></p>
+    </div>
+    <div id="p-src" role="tabpanel" hidden>
+      <h3>عرض PDF أو PowerPoint أو صور</h3>
+      <div class="row wrap"><label class="key file grow">اختار ملف<input type="file" id="d-file" multiple accept=".pdf,.ppt,.pptx,image/*"></label></div>
+      <p id="d-msg" class="hint" role="status"></p>
+      <div id="d-ctl" hidden>
+        <div class="row"><button class="key grow" id="d-prev">السابقة</button><b id="d-count"></b><button class="key grow" id="d-next">التالية</button><button class="key only" id="d-close" aria-label="اقفل العرض"><svg><use href="#i-trash-2"/></svg></button></div>
+        <div id="d-strip"></div>
+      </div>
+      <h3>شاشة أو نافذة من الكمبيوتر</h3>
+      <button class="key wide1" id="x-screen">شارك شاشة أو نافذة</button>
+      <p id="x-msg" class="err" role="alert"></p>
+      <h3>فيديو مسجّل</h3>
+      <label class="key file wide1">اختار فيديو<input type="file" id="y-file" accept="video/*"></label>
+      <div id="y-ctl" class="row wrap gap" hidden><button class="key grow" id="y-play">شغّل</button><button class="key" id="y-back">من الأول</button><button class="key only" id="y-close" aria-label="اقفل الفيديو"><svg><use href="#i-trash-2"/></svg></button><span id="y-left"></span><label class="check"><input type="checkbox" id="y-loop"><span>تكرار</span></label></div>
+      <p id="y-msg" class="err" role="alert"></p>
+      <h3><label for="pip-cam">كاميرا صغيرة في ركن العرض</label></h3>
+      <select id="pip-cam"></select>
+    </div>
+    <div id="p-aud" role="tabpanel" hidden>
+      <ul id="mix-list"></ul>
+      <h3><label for="a-dev">صوت من الكمبيوتر، مايك أو ميكسر</label></h3>
+      <div class="row wrap"><select id="a-dev" class="grow"></select><button class="key grow" id="a-pc">شغّل صوت الكمبيوتر</button></div>
+      <p id="a-msg" class="err" role="alert"></p>
+      <p class="soft">في OBS لازم تعلّم على Control audio via OBS في لينك المين.</p>
     </div>
     <p id="m-last" role="status"></p>
   </section>
