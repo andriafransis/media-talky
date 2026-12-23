@@ -1193,7 +1193,7 @@ function paintGfx() {
     return li;
   }));
   for (const [id, src, on, what] of [["g-logo", G.logo, G.logoOn, "لوجو الكنيسة"], ["g-logo2", G.logo2, G.logo2On, "صورة المناسبة"], ["g-logo3", G.logo3, G.logo3On, "صورة الشفيعة"]]) {
-    $(id).disabled = !src; $(id).setAttribute("aria-pressed", String(!!(on && src))); $(id).textContent = (on && src ? "شيل " : "اعرض ") + what;
+    $(id).disabled = !src; $(id).setAttribute("aria-pressed", String(!!(on && src))); $(id).textContent = (on && src ? "شيل " : "اعرض ") + what; $(id.replace("logo", "del")).hidden = !src;
   }
   $("g-occon").setAttribute("aria-pressed", String(!!(G.occOn && G.occ))); $("g-occon").textContent = G.occOn && G.occ ? "شيل الاسم" : "اعرض الاسم";
   if (document.activeElement !== $("g-occ")) $("g-occ").value = G.occ;
@@ -1212,6 +1212,15 @@ $("g-form").onsubmit = e => {
   if (!n) return;
   people.push({ n, t }); store.set("people", people); $("g-name").value = $("g-title").value = ""; paintGfx();
 };
+// حذف الصورة خالص: من اللايف والتتر والبند المفتوح. دوستين عشان مايحصلش بالغلط
+for (const [id, key] of [["g-del", "logo"], ["g-del3", "logo3"], ["g-del2", "logo2"]]) {
+  const b = $(id), face = b.innerHTML; let t = null;
+  const calm = () => { clearTimeout(t); b.dataset.sure = ""; b.innerHTML = face; };
+  b.onclick = () => {
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "احذف؟"; t = setTimeout(calm, 3000); return; }
+    calm(); G[key] = ""; G[key + "On"] = false; sendGfx();
+  };
+}
 $("g-logo").onclick = () => { G.logoOn = !G.logoOn; sendGfx(); };
 $("g-logo2").onclick = () => { G.logo2On = !G.logo2On; sendGfx(); };
 $("g-logo3").onclick = () => { G.logo3On = !G.logo3On; sendGfx(); };
