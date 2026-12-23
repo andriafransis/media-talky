@@ -41,80 +41,14 @@
     </div>
     <p class="err" id="join-err" role="alert"></p>
   </form>
-  <button class="link" id="go-admin">إعدادات النظام للمطور</button>
-</main>
-
-<main id="v-login" class="view gate" hidden>
-  <div class="mark" aria-hidden="true"><i class="talk"><svg><use href="#i-lock"/></svg></i></div>
-  <h1>دخول المخرج</h1>
-  <form id="login-form">
-    <label for="lg-user">اليوزر</label>
-    <input id="lg-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-    <label for="lg-pass">الباسورد</label>
-    <input id="lg-pass" type="password" autocomplete="current-password" required>
-    <button class="key main" type="submit" id="lg-go">دخول</button>
-    <p class="err" id="lg-err" role="alert"></p>
-  </form>
-  <button class="link" data-home>رجوع</button>
-</main>
-
-<main id="v-admin" class="view gate" hidden>
-  <h1>إعدادات النظام</h1>
-
-  <form id="dev-setup" hidden>
-    <p class="soft">أول مرة على الجهاز ده: اربط البرنامج بالـ Repository بتاعك. المستخدمين بيتحفظوا هناك من غير داتا بيز.</p>
-    <label for="dv-repo">الـ Repository</label>
-    <input id="dv-repo" dir="ltr" class="plain" placeholder="username/media-talky" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-    <label for="dv-token">GitHub token</label>
-    <input id="dv-token" type="password" autocomplete="off" required>
-    <p class="soft">اعمله من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة GitHub دي</a>: اختار الـ Repository ده بس، والصلاحية Contents تبقى Read and write.</p>
-    <label for="dv-new">باسورد المطور، 10 حروف على الأقل</label>
-    <input id="dv-new" type="password" autocomplete="new-password" minlength="10" required>
-    <button class="key main" type="submit">ربط ودخول</button>
-  </form>
-
-  <form id="dev-login" hidden>
-    <label for="dv-pass">باسورد المطور</label>
-    <input id="dv-pass" type="password" autocomplete="current-password" required>
-    <button class="key main" type="submit">دخول</button>
-    <button class="link" type="button" id="dv-reset">نسيت الباسورد، اربط من جديد</button>
-  </form>
-
-  <section id="dev-panel" hidden>
-    <ul id="dir-list"></ul>
-    <p id="dir-empty" class="soft">مفيش مخرجين لسه، والدخول مفتوح من غير يوزر. أول ما تضيف واحد هيبقى باليوزر والباسورد بس.</p>
-    <form id="dir-form">
-      <h2 id="dir-title">مخرج جديد</h2>
-      <label for="ad-user">اليوزر</label>
-      <input id="ad-user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" required>
-      <label for="ad-pass">الباسورد، 10 حروف على الأقل</label>
-      <div class="row">
-        <input id="ad-pass" class="grow" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="10" required>
-        <button class="key" type="button" id="ad-gen">اقترح</button>
-      </div>
-      <button class="key main" type="submit" id="ad-go">ضيف المخرج</button>
-      <button class="link" type="button" id="ad-cancel" hidden>إلغاء</button>
-    </form>
-    <div id="ad-out" hidden>
-      <p>ابعت البيانات دي للمخرج دلوقتي. الباسورد مش هيظهر تاني.</p>
-      <textarea id="ad-line" rows="4" readonly aria-label="بيانات الدخول"></textarea>
-      <button class="key" id="ad-copy">انسخ البيانات</button>
-    </div>
-  </section>
-
-  <p id="ad-msg" class="soft" role="status"></p>
-  <p class="err" id="ad-err" role="alert"></p>
-  <button class="link" id="ad-exit">خروج</button>
 </main>
 
 <main id="v-mstart" class="view gate" hidden>
   <div class="mark" aria-hidden="true"><i class="talk"><svg><use href="#i-mic"/></svg></i></div>
   <h1>غرفة التحكم</h1>
-  <p id="m-who" hidden></p>
-  <p class="soft">اسمح بالميكروفون. محدش هيسمعك غير وإنت دايس على زرار الكلام.</p>
+  <p class="soft">اسمح بالميكروفون. محدش هيسمعك غير وإنت دايس على زرار الكلام. من غير مايك تقدر تشوف الكاميرات وتبعت الأوامر.</p>
   <button class="key main" id="m-start">افتح غرفة التحكم</button>
   <p class="err" id="m-err" role="alert"></p>
-  <button class="link" id="m-switch" hidden>دخول بحساب تاني</button>
   <button class="link" data-home>رجوع</button>
 </main>
 
@@ -129,7 +63,7 @@
   <section aria-label="الكاميرات">
     <ul id="cams"></ul>
     <div id="m-empty" class="empty">
-      <p>مفيش كاميرات لسه. ابعت لينك الدخول للمصورين، وكل واحد يظهر هنا أول ما يبدأ.</p>
+      <p id="m-hint">مفيش كاميرات لسه. ابعت لينك الدخول للمصورين، وكل واحد يظهر هنا أول ما يبدأ.</p>
       <button class="key" id="m-invite2">ابعت لينك الدخول</button>
     </div>
   </section>
@@ -181,6 +115,7 @@
 </main>
 
 <video id="v-obs" class="view" playsinline autoplay hidden></video>
+<div id="v-main" class="view" hidden></div>
 <p id="obs-hint" hidden></p>
 
 <dialog id="d-invite" aria-labelledby="h-inv">
@@ -193,8 +128,13 @@
 
 <dialog id="d-obs" class="wide" aria-labelledby="h-obs">
   <h2 id="h-obs">ربط OBS</h2>
-  <p class="soft">في OBS ضيف Browser Source لكل كاميرا وحط فيه اللينك بتاعها. المقاس 3840 في 2160 لو عايز 4K، أو 1920 في 1080. اللينك ثابت لرقم الكاميرا حتى لو غيّرت الموبايل. وسيب اختيار Shutdown source when not visible مقفول، عشان الصورة تفضل جاهزة.</p>
-  <ul id="obs-list"></ul>
+  <p>في OBS ضيف <b>Browser</b> واحد بس، وحط فيه لينك المين. الكاميرا اللي تدوس تحتها «حوّلها لايف» هي اللي تظهر.</p>
+  <div class="mainlink"><span>شاشة المين <small id="obs-main-st"></small></span><button class="key main" id="obs-main">انسخ لينك المين</button></div>
+  <p class="soft">المقاس 1920 في 1080، أو 3840 في 2160 للـ 4K. وسيب Shutdown source when not visible مقفول.</p>
+  <details><summary>لينك لكل كاميرا لوحدها</summary>
+    <p class="soft">لو عايز تبدّل من OBS نفسه أو تعرض كاميرتين مع بعض. ماتستخدمهوش مع المين إلا للضرورة، لأن الموبايل هيبعت الصورة مرتين.</p>
+    <ul id="obs-list"></ul>
+  </details>
   <button class="key main" data-close>تمام</button>
 </dialog>
 
@@ -206,7 +146,7 @@
       <div class="grow"><label for="mb-name">الاسم</label><input id="mb-name" maxlength="24" autocomplete="off"></div>
     </div>
     <div id="mb-qwrap"><label for="mb-q">جودة الصورة</label>
-    <select id="mb-q"><option value="2160">أعلى جودة، لحد 4K</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select></div>
+    <select id="mb-q"><option value="2160">4K، لو الموبايل والشبكة يستحملوا</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select></div>
     <label for="mb-vol">الصوت عنده</label>
     <input type="range" id="mb-vol" min="0" max="100">
     <label class="check"><input type="checkbox" id="mb-mute"><span>كتم، مايسمعش صوت ولا أوامر</span></label>
@@ -249,7 +189,7 @@
   <button class="key" id="l-test">جرّب الصوت</button>
   <div id="cam-tools">
     <label for="l-quality">جودة الصورة</label>
-    <select id="l-quality"><option value="2160">أعلى جودة، لحد 4K</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select>
+    <select id="l-quality"><option value="2160">4K، لو الموبايل والشبكة يستحملوا</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p، أخف على الشبكة</option></select>
     <label class="check"><input type="checkbox" id="l-mic"><span>ابعت صوت الموبايل على OBS (البس سماعة)</span></label>
   </div>
   <button class="key main" data-close>تمام</button>
@@ -259,7 +199,6 @@
 <audio id="remote" autoplay playsinline></audio>
 <audio id="keep" loop playsinline></audio>
 <script src="config.js"></script>
-<script src="directors.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>

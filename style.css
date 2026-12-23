@@ -165,14 +165,13 @@ dialog h2 { font-size: 1.35rem; }
 #cue-list input { flex: 1; min-width: 0; }
 .rec.has { background: #2d6e52; } .rec.on { background: var(--air); color: #fff; }
 #obs-list b { font-size: 1.6rem; min-width: 2.2rem; } #obs-list span { flex: 1; color: var(--soft); } #obs-list span.ok { color: var(--ok); }
-#ad-out, #s-keybox { display: flex; flex-direction: column; gap: .6rem; }
-textarea { resize: none; font-size: .9rem; overflow-wrap: anywhere; }
-#m-who { font-size: 1.2rem; font-weight: 500; }
-#dev-panel { display: flex; flex-direction: column; gap: 1rem; }
-#dev-panel h2 { font-size: 1.25rem; }
-a { color: var(--talk); }
-input.plain { letter-spacing: 0; }
-#dir-list li { padding: .7rem 0; border-bottom: 1px solid var(--line); }
-#dir-list b { font-size: 1.15rem; } #dir-list span { color: var(--soft); margin-inline-start: .5rem; }
-#dir-list li.off span { color: var(--talk); }
-#dir-list .row { margin-top: .4rem; } #dir-list .key { flex: 1; min-height: 2.75rem; padding-inline: .4rem; font-size: .95rem; }
+#s-keybox { display: flex; flex-direction: column; gap: .6rem; }
+#m-net b { direction: ltr; display: block; width: fit-content; font-size: .92rem; letter-spacing: .06em; }
+.console header .key { white-space: nowrap; }
+#m-hint.warn { color: var(--talk); font-weight: 500; }
+#v-main video { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; visibility: hidden; }
+#v-main video.on { visibility: visible; }
+.mainlink { display: flex; align-items: center; gap: .6rem; padding: .8rem; background: var(--well); border-radius: 5px; }
+.mainlink span { flex: 1; font-weight: 700; line-height: 1.4; } .mainlink small { display: block; font-size: .92rem; font-weight: 400; color: var(--soft); } .mainlink small.ok { color: var(--ok); }
+summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: .3em; }
+.cam:not(.air) .lamp:not(:disabled) { background: #56637a; font-weight: 700; }
