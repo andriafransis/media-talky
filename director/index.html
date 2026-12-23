@@ -37,12 +37,24 @@
 <main id="v-master" class="view console" hidden>
   <header>
     <p id="m-net" role="status">بيتصل…</p>
+    <p id="m-live" role="timer" hidden></p>
     <button class="key" id="m-obs">OBS</button>
     <button class="key ico" id="m-invite"><svg><use href="#i-user-plus"/></svg>ضيف مصور</button>
     <button class="key only" id="m-settings" aria-label="إعدادات"><svg><use href="#i-settings"/></svg></button>
   </header>
 
-  <section aria-label="الكاميرات">
+  <section id="m-mon" class="stage" aria-label="المعاينة والهوا">
+    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><div id="pgm-gfx"></div><p id="pgm-note">افتح لينك المين في OBS</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
+    <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden></div><figcaption><b>المعاينة</b><span id="pvw-name"></span></figcaption></figure>
+    <div class="trans">
+      <button class="key" id="take-cut">قطع</button>
+      <button class="key" id="take-mix">مزج</button>
+      <select id="mix-ms" aria-label="مدة المزج"><option value="300">0.3 ثانية</option><option value="500">0.5 ثانية</option><option value="1000">1 ثانية</option><option value="2000">2 ثانية</option></select>
+      <button class="key" id="m-black" aria-pressed="false">شاشة سودا</button>
+    </div>
+  </section>
+
+  <section class="bank" aria-label="الكاميرات">
     <ul id="cams"></ul>
     <div id="m-empty" class="empty">
       <p id="m-hint">مفيش كاميرات لسه. ابعت لينك الدخول للمصورين، وكل واحد يظهر هنا أول ما يبدأ.</p>
@@ -50,15 +62,28 @@
     </div>
   </section>
 
-  <section aria-label="الأوامر">
-    <div class="target">
-      <p id="m-target"></p>
-      <button class="link" id="t-edit" hidden>تعديل</button>
-      <button class="link" id="t-all" hidden>رجّع للكل</button>
+  <section class="side">
+    <div class="tabs" role="tablist"><button role="tab" data-tab="p-cues" aria-selected="true">الأوامر</button><button role="tab" data-tab="p-gfx" aria-selected="false">الجرافيك</button></div>
+    <div id="p-cues" role="tabpanel">
+      <div class="target">
+        <p id="m-target"></p>
+        <button class="link" id="t-edit" hidden>تعديل</button>
+        <button class="link" id="t-all" hidden>رجّع للكل</button>
+      </div>
+      <div id="cue-grid"></div>
+      <button class="note" id="rec-note" hidden><svg><use href="#i-mic"/></svg><span>سجّل الأوامر بصوتك مرة واحدة، والمصور يسمعها منك بدوسة</span></button>
     </div>
-    <div id="cue-grid"></div>
+    <div id="p-gfx" role="tabpanel" hidden>
+      <h3>أسماء على الشاشة</h3>
+      <ul id="g-people"></ul>
+      <form id="g-form" class="row"><input id="g-name" class="grow" maxlength="40" placeholder="الاسم" aria-label="الاسم" autocomplete="off"><input id="g-title" class="grow" maxlength="60" placeholder="الصفة" aria-label="الصفة" autocomplete="off"><button class="key only" aria-label="ضيف الاسم"><svg><use href="#i-plus"/></svg></button></form>
+      <h3>شاشات جاهزة، وجنبها عداد بالدقايق</h3>
+      <ul id="g-slates"></ul>
+      <h3>اللوجو واللون</h3>
+      <div class="row wrap"><button class="key grow" id="g-logo" aria-pressed="false">اعرض اللوجو</button><label class="key file grow">اختار صورة<input type="file" id="g-file" accept="image/*"></label><select id="g-pos" class="grow" aria-label="مكان اللوجو"><option value="tl">فوق شمال</option><option value="tr">فوق يمين</option><option value="bl">تحت شمال</option></select><input type="color" id="g-color" aria-label="لون الهوية"></div>
+      <p id="g-msg" class="err" role="alert"></p>
+    </div>
     <p id="m-last" role="status"></p>
-    <button class="note" id="rec-note" hidden><svg><use href="#i-mic"/></svg><span>سجّل الأوامر بصوتك مرة واحدة، والمصور يسمعها منك بدوسة</span></button>
   </section>
 
   <footer>
