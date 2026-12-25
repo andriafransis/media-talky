@@ -1,7 +1,7 @@
 {
   "id": "/media-talky/remote",
-  "name": "AVA Bigol Remote",
-  "short_name": "AVA Bigol Remote",
+  "name": "AVA Bigol FOR Live - موبايل المخرج",
+  "short_name": "Bigol FOR Live",
   "description": "تحكم المخرج من الموبايل",
   "lang": "ar",
   "dir": "rtl",
@@ -13,19 +13,19 @@
   "theme_color": "#111316",
   "icons": [
     {
-      "src": "../icons/director-192.png",
+      "src": "../icons/remote-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "../icons/director-512.png",
+      "src": "../icons/remote-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "../icons/director-512.png",
+      "src": "../icons/remote-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

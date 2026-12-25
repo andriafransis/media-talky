@@ -639,3 +639,11 @@ body:has(#v-rc:not([hidden])), body:has(#v-rjoin:not([hidden])) { background: #1
 @media (max-width: 59.99rem) { #m-phone { display: none; } }
 #rc-to { scrollbar-width: none; } #rc-body { scrollbar-width: none; }
 @media (orientation: landscape) and (max-height: 34rem) { #rc-say { bottom: 1rem; } }
+
+/* العلامة والاسم */
+.logo-top { text-align: center; } .logo-top img { height: 5.6rem; width: auto; } .gate:has(.logo-top) h1 { font-weight: 300; white-space: nowrap; font-size: min(2.6rem, 9.5vw); text-align: center; margin: 0; line-height: 1.15; } .gate:has(.logo-top) h1 b { font-weight: 700; } .gate .lead { text-align: center; font-size: 1.1rem; color: var(--soft); margin: 0 0 .6rem; }
+.brand { display: flex; align-items: center; gap: .45rem; white-space: nowrap; } .brand img { height: 1.7rem; width: auto; } .brand b { margin-inline-end: -.1rem; }
+.rc-brand { display: flex; align-items: center; gap: .35rem; margin: 0; white-space: nowrap; font-size: 1rem; } .rc-brand img { height: 1.5rem; width: auto; } #v-rc #rc-net { justify-content: center; }
+#l-brand { position: absolute; z-index: 3; margin: 0; display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: #fff; pointer-events: none; text-shadow: 0 1px 3px #000; white-space: nowrap; } #l-brand img { height: 1.3rem; width: auto; filter: drop-shadow(0 1px 2px #000); }
+#l-brand { display: none; } .shot.cam #l-brand { display: flex; top: max(.9rem, env(safe-area-inset-top)); left: 1rem; }
+@media (orientation: portrait) { .shot.cam #l-brand { top: auto; bottom: 6rem; left: 50%; translate: -50% 0; } }

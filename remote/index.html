@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AVA Bigol Remote</title>
+<title>AVA Bigol FOR Live - موبايل المخرج</title>
 <meta name="description" content="تحكم المخرج من الموبايل">
 <meta name="theme-color" content="#111316">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="AVA Bigol Remote">
+<meta name="apple-mobile-web-app-title" content="Bigol FOR Live">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../icons/director-192.png">
-<link rel="apple-touch-icon" href="../icons/director-192.png">
+<link rel="icon" href="../icons/remote-192.png">
+<link rel="apple-touch-icon" href="../icons/remote-192.png">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body data-app="remote" data-root="../">
@@ -20,13 +20,14 @@
 </svg>
 
 <main id="v-rjoin" class="view gate" hidden>
-  <h1 dir="ltr"><b>AVA Bigol</b> Remote</h1>
-  <p class="lead">تحكم المخرج من الموبايل</p>
+  <div class="logo-top"><img src="../icons/logo.png" alt=""></div>
+  <h1 dir="ltr"><b>AVA Bigol</b> FOR Live</h1>
+  <p class="lead">موبايل المخرج</p>
   <p class="soft">افتح البرنامج على الكمبيوتر، ودوس «موبايل المخرج»، وصوّر الكود اللي هيظهر بكاميرا الموبايل.</p>
   <p class="err" id="rj-err" role="alert"></p>
 </main>
 <main id="v-rc" class="view" hidden>
-  <header><p id="rc-net" role="status"></p><b id="rc-prof"></b><p id="rc-live" hidden></p></header>
+  <header><p class="rc-brand" dir="ltr"><img src="../icons/logo.png" alt=""><b>Bigol</b> FOR Live</p><p id="rc-net" role="status"></p><b id="rc-prof"></b><p id="rc-live" hidden></p></header>
   <div id="rc-mon" data-big=""><figure class="pgm" data-k="pgm"><div class="scr" id="rc-air"><div></div><div hidden><div></div></div><div></div><video id="rc-real" muted playsinline autoplay hidden></video></div><figcaption><b>اللايف</b><span id="rc-airn"></span></figcaption></figure><figure class="pvw" data-k="pvw"><div class="scr" id="rc-pvw"><div></div><div hidden><div></div></div><div></div></div><figcaption><b>المعاينة</b><span id="rc-pvwn"></span></figcaption></figure></div>
   <nav id="rc-tabs" role="tablist"><button role="tab" data-k="cams">الكاميرات</button><button role="tab" data-k="scr">التقسيم</button><button role="tab" data-k="gfx">الكتابة</button><button role="tab" data-k="cues">الأوامر</button><button role="tab" data-k="more">البث</button></nav>
   <div id="rc-body">
