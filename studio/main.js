@@ -3,7 +3,7 @@
    - نافذة المخرج: نفس صفحة director
    - نافذة خفية بترسم البث النهائي 1920x1080 (صفحة المين نفسها)
    - المتصفح بيضغط الصورة H.264، و ffmpeg يرفعها على يوتيوب وفيسبوك ويسجل نسخة */
-const { app, BrowserWindow, protocol, ipcMain, session, safeStorage, desktopCapturer, dialog, shell, powerSaveBlocker, screen, Menu } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, session, safeStorage, desktopCapturer, net, dialog, shell, powerSaveBlocker, screen, Menu } = require("electron");
 const path = require("path"), fs = require("fs"), { spawn } = require("child_process"), { pathToFileURL } = require("url");
 
 const DEV = !app.isPackaged, ORIGIN = "app://talky";
@@ -44,7 +44,7 @@ function lockDown(win) { // روابط البرنامج ماتخرجش بره، 
 }
 
 function createDirector() {
-  director = new BrowserWindow({ width: 1440, height: 860, minWidth: 980, minHeight: 640, backgroundColor: "#262c35", show: false, title: "AVA Bigol FOR Live", icon: path.join(WEB, "icons/director-512.png"),
+  director = new BrowserWindow({ width: 1440, height: 860, minWidth: 980, minHeight: 600, backgroundColor: "#15171b", show: false, title: "AVA Bigol FOR Live", icon: path.join(WEB, "icons/director-512.png"),
     webPreferences: { preload: path.join(__dirname, "preload-director.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false } });
   lockDown(director);
   director.once("ready-to-show", () => { director.maximize(); director.show(); });
@@ -53,19 +53,21 @@ function createDirector() {
     const r = dialog.showMessageBoxSync(director, { type: "warning", buttons: ["كمّل البث", "وقّف البث واقفل"], defaultId: 0, cancelId: 0, title: "البث شغال", message: "البث أو التسجيل لسه شغال. تقفل البرنامج؟" });
     if (r === 0) e.preventDefault();
   });
-  director.on("closed", () => { director = null; if (viewer) viewer.destroy(); stopOut().finally(() => app.quit()); });
+  director.on("closed", () => { director = null; if (viewer) viewer.destroy(); stopOut().then(() => { YT.end(); return Promise.race([YT.flush(), new Promise(r => setTimeout(r, 6000))]); }).catch(() => {}).finally(() => app.quit()); });
   director.loadURL(ORIGIN + "/director/");
 }
 
+// 960x540 بكثافة 2 = صورة 1920x1080 كاملة حتى لو شاشة اللاب أصغر
+let small = false;                                  // وضع 720p للأجهزة الضعيفة
 function openProgram(hash) {
   if (program) { program.destroy(); program = null; }
-  program = new BrowserWindow({ width: 1920, height: 1080, useContentSize: true, show: false, frame: false, skipTaskbar: true, focusable: false, enableLargerThanScreen: true, backgroundColor: "#000000",
-    webPreferences: { preload: path.join(__dirname, "preload-program.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, offscreen: true } });
+  program = new BrowserWindow({ width: 960, height: 540, useContentSize: true, show: false, frame: false, skipTaskbar: true, focusable: false, enableLargerThanScreen: true, backgroundColor: "#000000",
+    webPreferences: { preload: path.join(__dirname, "preload-program.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, offscreen: { deviceScaleFactor: small ? 4 / 3 : 2 } } });
   const w = program;
   w.webContents.setFrameRate(30);
   lockDown(w);
-  w.webContents.on("render-process-gone", () => { if (program === w) { status({ error: "شاشة البث وقفت ورجعت تاني." }); const live = out && out.opts; stopOut().then(() => openProgram(hash)).then(() => { if (live) setTimeout(() => startOut(live).catch(() => {}), 4000); }); } });
-  return w.loadURL(ORIGIN + "/index.html" + hash).then(() => { if (viewer) viewer.webContents.executeJavaScript("viewStart()", true).catch(() => {}); if (director) director.webContents.executeJavaScript("window.studioMonitor && studioMonitor()", true).catch(() => {}); });
+  w.webContents.on("render-process-gone", () => { if (program === w) { status({ error: "شاشة البث وقفت ورجعت تاني." }); const w = out && wants(out); stopOut().then(() => openProgram(hash)).then(() => { if (w && (w.record || w.yt || w.fb || w.x)) setTimeout(() => startOut(w).catch(() => {}), 4000); }); } });
+  return w.loadURL(ORIGIN + "/index.html" + hash).then(() => { w.webContents.stopPainting(); /* الصورة بتتاخد بطريقة تانية، والنسخ ده كان بيبطّأ الجهاز */ if (viewer) viewer.webContents.executeJavaScript("viewStart()", true).catch(() => {}); if (director) director.webContents.executeJavaScript("window.studioMonitor && studioMonitor()", true).catch(() => {}); });
 }
 
 /* ---------- اللايف مكبّر على أي شاشة موصولة ---------- */
@@ -107,6 +109,7 @@ const getKey = n => { try { const k = readKeys()[n]; return k ? safeStorage.decr
 function setKey(n, v) {
   if (!["yt", "fb", "x"].includes(n)) return;
   const all = readKeys(); v = String(v || "").trim();
+  if (n === "fb" && v.includes("/rtmp/")) v = v.slice(v.lastIndexOf("/rtmp/") + 6);           // لو لصق لينك السيرفر ومعاه المفتاح
   if (!v) delete all[n];
   else {
     if (/\s/.test(v) || v.length > 600) throw new Error("المفتاح فيه مسافات أو ناقص. انسخه تاني.");
@@ -116,7 +119,25 @@ function setKey(n, v) {
   }
   fs.writeFileSync(keyFile(), JSON.stringify(all), { mode: 0o600 });
 }
-const target = n => { const k = getKey(n); return n === "x" ? k : BASE[n] + k; };
+/* قناة يوتيوب المربوطة بالحساب */
+const ytFile = () => path.join(app.getPath("userData"), "youtube.json");
+const YT = require("./youtube.js")({
+  load: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(ytFile()))); } catch { return null; } },
+  save: o => { if (!o) return fs.rmSync(ytFile(), { force: true }); if (!safeStorage.isEncryptionAvailable()) throw new Error("الويندوز مش سامح بحفظ الربط على الجهاز ده."); fs.writeFileSync(ytFile(), safeStorage.encryptString(JSON.stringify(o)), { mode: 0o600 }); },
+  fetch: (u, o) => net.fetch(u, o), open: u => (DEV && process.env.TALKY_TEST ? net.fetch(u).catch(() => {}) : shell.openExternal(u)),
+  base: DEV && process.env.TALKY_GAPI ? JSON.parse(process.env.TALKY_GAPI) : {}
+});
+let ytUrl = "", ytLive = null, ytT = null;
+async function goLiveOut(o) {
+  if (out && out.dests.length) return;
+  ytUrl = ""; ytLive = null;
+  const acc = o.yt && YT.info().linked;
+  if (acc) { const r = await YT.prepare({ title: String(o.title || ""), privacy: String(o.privacy || "") }); ytUrl = r.url; ytLive = { link: r.link, resumed: !!r.resumed, viewers: null, life: "" }; }
+  try { await startOut(o); } catch (e) { ytUrl = ""; ytLive = null; if (acc) await YT.abort(); throw e; }
+  if (acc) { clearInterval(ytT); const look = () => YT.watch().then(w => { if (w && ytLive) Object.assign(ytLive, w); }).catch(() => {}); setTimeout(look, 8000); ytT = setInterval(look, 20000); }
+}
+async function endLiveOut() { clearInterval(ytT); await dropDests(); YT.end(); ytUrl = ""; ytLive = null; }
+const target = n => { if (n === "yt" && ytUrl) return ytUrl; const k = getKey(n); return n === "x" || /^rtmps?:/i.test(k) ? k : BASE[n] + k; };
 
 /* ---------- محرك البث ----------
    المسجل (صورة H.264) -> ffmpeg رئيسي (صوت AAC) -> MPEG-TS -> ffmpeg لكل قناة، وواحد للتسجيل.
@@ -127,22 +148,25 @@ const ff = args => spawn(FFMPEG, ["-hide_banner", "-nostdin", ...args], { window
 
 // بيقطّع البث عند كل صورة كاملة (keyframe)، فأي قناة تدخل في النص تبدأ من أول لقطة سليمة
 class Gop {
-  constructor() { this.rest = Buffer.alloc(0); this.buf = []; this.pat = null; }
+  constructor() { this.rest = Buffer.alloc(0); this.buf = []; this.pat = null; this.seg = []; this.ring = []; }
   push(b) {
     b = this.rest.length ? Buffer.concat([this.rest, b]) : b;
     const n = b.length - (b.length % 188); this.rest = b.subarray(n); b = b.subarray(0, n);
-    let from = 0;
+    let from = 0, cut = 0;
     for (let i = 0; i < n; i += 188) {
       const pid = ((b[i + 1] & 31) << 8) | b[i + 2];
       if (pid === 0) this.pat = { b, i };
       else if (pid === 256 && b[i + 1] & 64 && b[i + 3] & 32 && b[i + 4] > 0 && b[i + 5] & 64) { // بداية صورة كاملة
         const p = this.pat; this.buf = []; from = p && p.b === b ? p.i : i;
         if (p && p.b !== b) this.buf.push(p.b.subarray(p.i));
+        this.seg.push(b.subarray(cut, from)); this.ring.push({ at: Date.now(), d: this.seg }); this.seg = []; cut = from; // آخر دقيقة محفوظة للإعادة
+        while (this.ring.length && Date.now() - this.ring[0].at > 62000) this.ring.shift();
       }
     }
-    if (n) this.buf.push(from ? b.subarray(from) : b);
+    if (n) { this.buf.push(from ? b.subarray(from) : b); this.seg.push(cut ? b.subarray(cut) : b); }
     return b;
   }
+  last(sec) { const t = Date.now() - sec * 1000 - 2500, g = this.ring.filter((x, i) => i > 0 && x.at > t); return g.length ? Buffer.concat(g.flatMap(x => x.d)) : null; }
   get start() { return this.buf.length && this.buf[0][1] !== undefined ? Buffer.concat(this.buf) : null; }
 }
 
@@ -176,68 +200,110 @@ class Dest {
   stop() { this.dead = true; const p = this.p; return new Promise(ok => { if (p.exitCode !== null) return ok(); p.on("close", ok); p.stdin.end(); setTimeout(() => { p.kill("SIGKILL"); ok(); }, 5000); }); }
 }
 
-async function startOut(opts) {
-  if (out) return;
+/* المحرك بيشتغل مرة واحدة، والقنوات والتسجيل بيدخلوا ويخرجوا منه وهو شغال */
+const recDir = () => { const d = path.join(app.getPath("videos"), "AVA Bigol FOR Live"); fs.mkdirSync(d, { recursive: true }); return d; };
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}`; };
+const end = p => new Promise(ok => { if (!p || p.exitCode !== null) return ok(); p.on("close", ok); p.stdin.end(); setTimeout(() => { p.kill("SIGKILL"); ok(); }, 6000); });
+const tell = ev => { if (program && !program.isDestroyed()) program.webContents.executeJavaScript(`dispatchEvent(new Event("${ev}"))`).catch(() => {}); };
+function openRec(o) {
+  const file = path.join(recDir(), stamp() + ".mp4"), p = ff(["-loglevel", "error", "-fflags", "+genpts", "-f", "mpegts", "-i", "pipe:0", "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+frag_keyframe+empty_moov+default_base_moof", file]);
+  const g = o.gop.start; if (g) p.stdin.write(g);
+  p.stdin.on("error", () => {}); p.stderr.on("data", d => dbg("rec", d));
+  const rec = o.rec = { p, file, since: Date.now(), bad: false }; p.on("close", () => { rec.bad = true; }); p.on("error", () => { rec.bad = true; });
+}
+async function closeRec(o) { const r = o.rec; if (!r) return ""; o.rec = null; await end(r.p); return r.file; }
+async function startCore(quality) {
   if (!program) throw new Error("شاشة البث لسه بتفتح. استنى ثواني.");
-  const names = ["yt", "fb", "x"].filter(n => opts[n]);
-  for (const n of names) if (!getKey(n)) throw new Error({ yt: "مفتاح يوتيوب ناقص.", fb: "مفتاح فيسبوك ناقص.", x: "لينك السيرفر التالت ناقص." }[n]);
-  if (!names.length && !opts.record) throw new Error("اختار قناة واحدة على الأقل، أو التسجيل.");
-  const q = { "1080": [1920, 1080, 6500], "1080h": [1920, 1080, 9000], "720": [1280, 720, 4000] }[opts.quality] || [1280, 720, 4000];
-  const o = out = { opts, dests: [], rec: null, main: null, file: "", since: Date.now(), bytes: 0, blocker: powerSaveBlocker.start("prevent-display-sleep") };
+  const q = { "1080": [1920, 1080, 6500], "1080h": [1920, 1080, 9000], "720": [1280, 720, 4000] }[quality] || [1280, 720, 4000];
+  const o = out = { quality, dests: [], rec: null, main: null, gop: new Gop(), since: 0, blocker: powerSaveBlocker.start("prevent-display-sleep") };
   try {
-    const mime = await program.webContents.executeJavaScript(`startOutput(${JSON.stringify({ w: q[0], h: q[1], fps: 30, kbps: q[2], first: false })})`, true);
+    const mime = await program.webContents.executeJavaScript(`startOutput(${JSON.stringify({ w: q[0], h: q[1], fps: 30, kbps: q[2] })})`, true);
     if (out !== o) return;
     const copy = /avc1|h264/i.test(mime);
     const v = copy ? ["-c:v", "copy", "-bsf:v", "h264_mp4toannexb,dump_extra=freq=keyframe"] : ["-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-r", "30", "-g", "60", "-b:v", q[2] + "k", "-maxrate", q[2] + "k", "-bufsize", q[2] * 2 + "k", "-pix_fmt", "yuv420p"];
     const p = o.main = ff(["-loglevel", "error", "-fflags", "+genpts+nobuffer", "-f", "matroska", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0", ...v, "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-af", "aresample=async=1000", "-f", "mpegts", "-mpegts_flags", "+pat_pmt_at_frames", "-flush_packets", "1", "pipe:1"]);
     p.stdin.on("error", () => {}); p.stderr.on("data", d => dbg("main", d));
-    if (opts.record) {
-      const dir = path.join(app.getPath("videos"), "AVA Bigol FOR Live"); fs.mkdirSync(dir, { recursive: true });
-      const d = new Date(), z = n => String(n).padStart(2, "0");
-      o.file = path.join(dir, `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}.mp4`);
-      o.rec = ff(["-loglevel", "error", "-fflags", "+genpts", "-f", "mpegts", "-i", "pipe:0", "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+frag_keyframe+empty_moov+default_base_moof", o.file]);
-      o.rec.stdin.on("error", () => {}); o.rec.stderr.on("data", d => dbg("rec", d)); o.rec.on("close", () => { o.recDone = true; });
-    }
-    const gop = new Gop();
-    p.stdout.on("data", raw => { const b = gop.push(raw); if (!b.length) return; o.bytes += b.length; for (const d of o.dests) d.write(b); if (o.rec && o.rec.stdin.writable) o.rec.stdin.write(b); });
-    p.on("close", () => { if (out === o && !o.stopping) { status({ error: "محرك البث وقف. بيرجع لوحده…" }); stopOut().then(() => setTimeout(() => startOut(opts).catch(e => status({ error: e.message })), 1500)); } });
-    o.dests = names.map(n => new Dest(n, gop));
+    p.stdout.on("data", raw => { const b = o.gop.push(raw); if (!b.length) return; for (const d of o.dests) d.write(b); if (o.rec && o.rec.p.stdin.writable) o.rec.p.stdin.write(b); });
+    p.on("close", () => { if (out === o && !o.stopping) { status({ error: "محرك البث وقف. بيرجع لوحده…" }); revive(); } });
     await program.webContents.executeJavaScript("goOutput()", true);
-    if (names.length) program.webContents.executeJavaScript('dispatchEvent(new Event("obsStreamingStarted"))');
-    o.timer = setInterval(report, 1000); report();
-  } catch (e) { await stopOut(); throw new Error(/^[\u0600-\u06ff]/.test(e.message) ? e.message : "البث مابدأش. اقفل البرنامج وافتحه تاني."); }
+    o.timer = setInterval(report, 1000);
+  } catch (e) { dbg("core", e.stack); await stopOut(); throw new Error(/^[\u0600-\u06ff]/.test(e.message) ? e.message : "المحرك مابدأش. اقفل البرنامج وافتحه تاني."); }
+}
+async function startOut(opts) {
+  const names = ["yt", "fb", "x"].filter(n => opts[n]);
+  for (const n of names) if (!getKey(n) && !(n === "yt" && ytUrl)) throw new Error({ yt: "مفتاح يوتيوب ناقص.", fb: "مفتاح فيسبوك ناقص.", x: "لينك السيرفر التالت ناقص." }[n]);
+  if (!names.length && !opts.record) throw new Error("اختار قناة واحدة على الأقل، أو التسجيل.");
+  if (!out) await startCore(String(opts.quality || "1080"));
+  const o = out; if (!o) return;
+  if (opts.record && !o.rec) { openRec(o); o.recAuto = names.length > 0; }
+  if (names.length && !o.dests.length) { o.since = Date.now(); o.dests = names.map(n => new Dest(n, o.gop)); tell("obsStreamingStarted"); }
+  report();
+}
+const wants = o => ({ quality: o.quality, record: !!o.rec, ...Object.fromEntries(o.dests.map(d => [d.name, true])) });
+async function revive(wait = 1500) { const o = out; if (!o) return; const w = wants(o); await stopOut(); if (w.record || w.yt || w.fb || w.x) setTimeout(() => startOut(w).catch(e => status({ error: e.message })), wait); }
+async function dropDests() { // البث يقف والتسجيل يكمل لو كان شغال لوحده
+  const o = out; if (!o) return;
+  const d = o.dests; o.dests = []; o.since = 0; if (d.length) tell("obsStreamingStopped");
+  await Promise.all(d.map(x => x.stop()));
+  if (o.rec && !o.recAuto) return report();
+  await stopOut();
+}
+async function record(on) {
+  if (on) { if (out && out.rec) return; return startOut({ record: true, quality: record.q }); }
+  const o = out; if (!o || !o.rec) return;
+  if (!o.dests.length) return stopOut();
+  const file = await closeRec(o); report(); status({ saved: file });
+}
+async function replay(sec) {
+  const o = out; if (!o) throw new Error("الإعادة بتشتغل وإنت بتبث أو بتسجل.");
+  const ts = o.gop.last(Math.max(5, Math.min(60, sec))); if (!ts) throw new Error("استنى ثواني لحد ما يبقى فيه لقطة.");
+  const file = path.join(recDir(), "إعادة " + stamp() + ".mp4"), p = ff(["-loglevel", "error", "-fflags", "+genpts", "-f", "mpegts", "-i", "pipe:0", "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+faststart", file]);
+  p.stdin.on("error", () => {}); p.stdin.write(ts); await end(p);
+  return { name: path.basename(file), data: fs.readFileSync(file) };
 }
 function report() {
-  const o = out;
-  if (!o) return status({ on: false });
-  status({ on: true, since: o.since, rec: o.rec ? (o.recDone ? "error" : "on") : "off", dests: Object.fromEntries(o.dests.map(d => [d.name, { state: d.state, kbps: d.kbps, note: d.note }])) });
+  const o = out; if (!o) return;
+  status({ on: o.dests.length > 0, since: o.since, rec: o.rec ? (o.rec.bad ? "error" : "on") : "off", recSince: o.rec ? o.rec.since : 0, dests: Object.fromEntries(o.dests.map(d => [d.name, { state: d.state, kbps: d.kbps, note: d.note }])), youtube: ytLive });
 }
 async function stopOut() {
   const o = out;
   if (!o || o.stopping) return;
-  o.stopping = true; clearInterval(o.timer);
-  if (program && !program.isDestroyed()) { try { await Promise.race([program.webContents.executeJavaScript('dispatchEvent(new Event("obsStreamingStopped")); stopOutput()', true), new Promise(r => setTimeout(r, 3000))]); } catch { /* الشاشة وقعت */ } }
-  const end = p => new Promise(ok => { if (!p || p.exitCode !== null) return ok(); p.on("close", ok); p.stdin.end(); setTimeout(() => { p.kill("SIGKILL"); ok(); }, 6000); });
-  await end(o.main); await Promise.all([...o.dests.map(d => d.stop()), end(o.rec)]);
+  o.stopping = true; clearInterval(o.timer); if (o.dests.length) tell("obsStreamingStopped");
+  if (program && !program.isDestroyed()) { try { await Promise.race([program.webContents.executeJavaScript("stopOutput()", true), new Promise(r => setTimeout(r, 3000))]); } catch { /* الشاشة وقعت */ } }
+  await end(o.main); const [file] = await Promise.all([closeRec(o), ...o.dests.map(d => d.stop())]);
   powerSaveBlocker.stop(o.blocker);
   if (out === o) out = null;
-  status({ on: false, file: o.file });
+  status({ on: false, rec: "off", saved: file });
 }
+/* عداد الأداء: زي Stats في OBS */
+let cpuWas = null;
+setInterval(async () => {
+  if (!director || director.isDestroyed()) return;
+  const cpu = Math.min(100, Math.round(app.getAppMetrics().reduce((a, m) => a + m.cpu.percentCPUUsage, 0) / (cpuWas = cpuWas || require("os").cpus().length)));
+  let free = null; try { const f = await fs.promises.statfs(app.getPath("videos")); free = Math.round(f.bavail * f.bsize / 1e9); } catch { /* مش مهم */ }
+  if (director && !director.isDestroyed()) director.webContents.send("stats", { cpu, free });
+}, 2500);
 
 /* ---------- القناة بين الشاشات والمحرك ---------- */
 const safe = (guard, fn) => async (e, ...a) => { if (!guard(e)) throw new Error("denied"); try { return { ok: await fn(...a) }; } catch (x) { return { err: x.message }; } };
 function wire() {
-  ipcMain.handle("program", safe(fromDirector, h => openProgram(/^#obs=[A-Z0-9]{8}&cam=main(&t=[\w-]+)?$/.test(h) ? h : "")));
-  ipcMain.handle("keys", safe(fromDirector, () => ({ yt: !!getKey("yt"), fb: !!getKey("fb"), x: !!getKey("x") })));
+  ipcMain.handle("program", safe(fromDirector, (h, q) => { small = q === "720"; return openProgram(/^#obs=[A-Z0-9]{8}&cam=main(&t=[\w-]+)?$/.test(h) ? h : ""); }));
+  ipcMain.handle("keys", safe(fromDirector, () => ({ yt: !!getKey("yt") || YT.info().linked, fb: !!getKey("fb"), x: !!getKey("x"), key: !!getKey("yt"), acc: YT.info() })));
   ipcMain.handle("set-key", safe(fromDirector, (n, v) => setKey(n, v)));
-  ipcMain.handle("start", safe(fromDirector, o => startOut({ yt: !!o.yt, fb: !!o.fb, x: !!o.x, record: !!o.record, quality: String(o.quality) })));
+  ipcMain.handle("start", safe(fromDirector, o => goLiveOut({ title: o.title, privacy: o.privacy, yt: !!o.yt, fb: !!o.fb, x: !!o.x, record: !!o.record, quality: String(o.quality) })));
   ipcMain.handle("displays", safe(fromDirector, displays));
   ipcMain.handle("project", safe(fromDirector, id => project(String(id))));
-  ipcMain.handle("stop", safe(fromDirector, () => stopOut()));
+  ipcMain.handle("stop", safe(fromDirector, () => endLiveOut()));
+  ipcMain.handle("record", safe(fromDirector, (on, q) => { record.q = String(q); return record(!!on); }));
+  ipcMain.handle("replay", safe(fromDirector, n => replay(+n || 30)));
+  ipcMain.handle("yt-file", safe(fromDirector, t => { YT.setClient(String(t).slice(0, 20000)); }));
+  ipcMain.handle("yt-link", safe(fromDirector, async () => { const r = await YT.link(); if (director) { if (director.isMinimized()) director.restore(); director.focus(); } return r; }));
+  ipcMain.handle("yt-cancel", safe(fromDirector, () => YT.cancel()));
+  ipcMain.handle("yt-unlink", safe(fromDirector, () => { if (out && out.dests.length) throw new Error("وقّف البث الأول."); return YT.unlink(); }));
   ipcMain.handle("web", safe(fromDirector, u => openWeb(String(u).trim())));
   ipcMain.handle("web-close", safe(fromDirector, () => { if (web) web.destroy(); }));
   ipcMain.handle("pick", safe(fromDirector, (kind, id) => { pick = { kind: String(kind), id: String(id || "") }; }));
-  ipcMain.handle("folder", safe(fromDirector, () => { const d = path.join(app.getPath("videos"), "AVA Bigol FOR Live"); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); }));
+  ipcMain.handle("folder", safe(fromDirector, () => shell.openPath(recDir())));
   ipcMain.handle("listen", safe(fromDirector, on => { if (program) return program.webContents.executeJavaScript(`listenOutput(${!!on})`, true); }));
   ipcMain.handle("screens", safe(fromDirector, async () => (await desktopCapturer.getSources({ types: ["window", "screen"], thumbnailSize: { width: 320, height: 180 } })).filter(s => s.name && !/^AVA Bigol FOR Live$/.test(s.name)).map(s => ({ id: s.id, name: s.name.slice(0, 60), img: s.thumbnail.toDataURL() }))));
   ipcMain.on("chunk", (e, b) => { if (fromProgram(e) && out && out.main && out.main.stdin.writable) out.main.stdin.write(Buffer.from(b)); });
@@ -267,4 +333,5 @@ app.whenReady().then(() => {
   wire(); createDirector();
   for (const n of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(n, () => { if (director) director.webContents.send("displays"); });
 });
+setInterval(() => { if (app.isReady()) session.defaultSession.flushStorageData(); }, 3000); // آخر تعديل مايضيعش لو الكهربا قطعت
 app.on("window-all-closed", () => app.quit());

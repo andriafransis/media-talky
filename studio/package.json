@@ -1,7 +1,7 @@
 {
   "name": "ava-bigol-for-live",
   "productName": "AVA Bigol FOR Live",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Live production studio: cameras, media, graphics, audio and streaming",
   "author": "Andria Fransis",
   "main": "main.js",
@@ -24,6 +24,7 @@
     },
     "files": [
       "main.js",
+      "youtube.js",
       "preload-director.js",
       "preload-program.js",
       "package.json"
