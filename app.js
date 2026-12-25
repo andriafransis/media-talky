@@ -9,6 +9,7 @@ const APP = document.body.dataset.app || "home";
 const ROOT = new URL(document.body.dataset.root || "./", location.href.split(/[?#]/)[0]).href;
 const STUDIO = window.studio || null;               // شغالين جوه برنامج الويندوز
 const ghosts = {};
+const RC = { all: new Set(), talk: false, push: null }, lazyRc = () => { if (RC.push && RC.all.size) RC.push(); };   // موبايلات المخرج المتصلة
 const $ = id => document.getElementById(id) || (ghosts[id] = ghosts[id] || document.createElement("input"));
 const CFG = window.TALKY_CONFIG || {};
 const SITE = STUDIO && CFG.site ? CFG.site : ROOT;
@@ -404,6 +405,7 @@ function freeNum(want) {
   return n;
 }
 function addMember(conn) {
+  if (conn.metadata && conn.metadata.rc) return rcAccept(conn);
   const meta = conn.metadata || {}, uid = String(meta.uid || conn.peer).slice(0, 40);
   const stuck = setTimeout(() => {
     if (conn.open || M.live.has(uid)) return;
@@ -773,7 +775,7 @@ const pvwUid = () => M.pvw || M.air;
 $("pgm-gfx").vidFor = (em, l) => camTile(() => M.air)(em, l);                          // مفيش كاميرا في المعاينة؟ بنجهّز فوق اللي على الهوا
 function paintTake() {
   const src = !!M.pvw && M.pvw !== M.air && avail(M.pvw), d = PREP && dirty();
-  $("take-cut").disabled = !(src || d || TR.on); $("take-mix").disabled = !(src || d || TR.on) || !!TR.auto; $("tbar").disabled = !!TR.auto; trSync(); lazyMulti();
+  $("take-cut").disabled = !(src || d || TR.on); $("take-mix").disabled = !(src || d || TR.on) || !!TR.auto; for (const b of TR.bars()) b.disabled = !!TR.auto; trSync(); lazyMulti(); lazyRc();
   $("m-mon").classList.toggle("dirty", d); $("pvw-dirty").hidden = !d; $("pvw-drop").hidden = !d;
 }
 $("m-prep").checked = PREP;
@@ -999,6 +1001,7 @@ $("sr-gap").oninput = e => { if (G.split) { G.split = { ...G.split, gap: +e.targ
 $("sr-bg").oninput = e => { if (G.split) { G.split = { ...G.split, bg: e.target.value }; sendGfx(); } };
 $("sr-more").onclick = () => document.querySelector("[data-tab=p-src]").click();
 $("sr-prev").onclick = () => $("d-prev").click(); $("sr-next").onclick = () => $("d-next").click();
+$("pgm-note").onclick = () => $("m-full").click();
 $("m-webx").onclick = () => { store.set("webok", true); $("m-web").hidden = true; };
 const layBtns = () => [["", { n: "شاشة كاملة", c: [[0, 0, 100, 100]] }], ...Object.entries(SPLITS)].map(([id, s]) => {
     const b = el("button", "lay-b"), d = el("div"); b.setAttribute("aria-pressed", String(id === (G.split ? G.split.lay : ""))); b.onclick = () => setSplit(id);
@@ -1209,7 +1212,7 @@ async function applySnap(d) {
 async function useProfile(name) {
   if (name === PROF.cur) return;
   const prev = PROF.cur; endTitle();
-  await idb(s => s.put(snapshot(), "prof:" + PROF.cur));
+  await putProf(PROF.cur);
   const d = await idb(s => s.get("prof:" + name)).catch(() => null);
   PROF.cur = name; if (!PROF.names.includes(name)) PROF.names.push(name); saveProf();
   if (!d) await idb(s => s.put(SC, scKey())).catch(() => {}); await loadSc();
@@ -1222,7 +1225,7 @@ function paintProf() {
   $("pr-list").replaceChildren(...PROF.names.map(n => {
     const li = el("li", "row"), i = el("input", "grow"), x = gDel("امسح " + n, async () => {
       if (x.dataset.sure !== "1") { x.dataset.sure = "1"; x.textContent = "متأكد؟"; return; }
-      for (const k of ["prof:", "music:", "doc:", "scenes:"]) await idb(s => s.delete(k + n)).catch(() => {});
+      for (const k of PKIND) await idb(s => s.delete(k + n)).catch(() => {});
       PROF.names = PROF.names.filter(y => y !== n); saveProf();
     });
     i.value = n; i.maxLength = 30; i.setAttribute("aria-label", "اسم البند"); x.disabled = n === PROF.cur;
@@ -1236,9 +1239,45 @@ function paintProf() {
 }
 $("m-prof").onchange = async e => { const v = e.target.value; e.target.disabled = true; try { if (v === "*") { paintProf(); $("d-prof").showModal(); } else await useProfile(v); } catch { lastLine("البند مافتحش. جرّب تاني", true); } e.target.disabled = false; $("m-prof").value = PROF.cur; };
 $("pr-form").onsubmit = async e => { e.preventDefault(); const n = $("pr-name").value.trim(); if (!n) return; $("pr-name").value = ""; $("d-prof").close(); await useProfile(n); };
+/* حفظ باسم: اللي على الشاشة يتحفظ على القداس أو العشية أو أي مناسبة، ويفضل مفتوح عليها */
+const PKIND = ["prof:", "scenes:", "music:", "doc:"];
+const whenSaved = t => (t ? "اتحفظت " + new Date(t).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", hour: "numeric", minute: "2-digit" }) : "لسه ماتحفظتش");
+const tidy = v => { if (Array.isArray(v)) return v.map(tidy); if (!v || typeof v !== "object") return v; const o = {}; for (const k of Object.keys(v).sort()) { const x = tidy(v[k]); if (x !== undefined && x !== null && !(typeof x === "object" && !Array.isArray(x) && !Object.keys(x).length)) o[k] = x; } return o; };
+const bare = d => { if (!d) return ""; const { at, ...o } = d; return JSON.stringify(tidy(o)); };
+async function putProf(n) { await idb(s => s.put({ ...snapshot(), at: Date.now() }, "prof:" + n)); await idb(s => s.put(SC, "scenes:" + n)); }
+async function saveAs(name, both) {
+  const from = PROF.cur;
+  if (name !== from) {
+    if (both || !(await idb(s => s.get("prof:" + from)))) await putProf(from);
+    for (const k of ["music:", "doc:"]) { const f = await idb(s => s.get(k + from)); await idb(s => (f ? s.put(f, k + name) : s.delete(k + name))); }
+  }
+  await putProf(name); PROF.cur = name; if (!PROF.names.includes(name)) PROF.names.push(name); saveProf(); await loadSc();
+  $("d-save").close(); lastLine(`إعدادات «${name}» اتحفظت`); $("m-save").textContent = "اتحفظت"; setTimeout(() => { $("m-save").textContent = "احفظ الإعدادات"; }, 2000);
+}
+const svTry = fn => fn().catch(() => { $("sv-msg").textContent = "الحفظ مانفعش. ممكن مساحة الجهاز تكون مليانة."; });
+const svPick = name => svTry(async () => {
+  const cur = PROF.cur; if (name === cur) return saveAs(name);
+  const old = await idb(s => s.get("prof:" + name)), mine = await idb(s => s.get("prof:" + cur)), changed = !!mine && bare(mine) !== bare(snapshot());
+  if (!old && !changed) return saveAs(name);
+  $("sv-pick").hidden = true; $("sv-ask").hidden = false;
+  $("sv-q").textContent = (old ? `إعدادات «${name}» القديمة هتتبدل باللي قدامك. ` : "") + (changed ? `وإنت غيّرت حاجات و«${cur}» مفتوح. التغييرات دي لإيه؟` : "");
+  $("sv-only").textContent = changed ? `لـ «${name}» بس، و«${cur}» يرجع لآخر حفظ` : `بدّل إعدادات «${name}»`; $("sv-only").onclick = () => svTry(() => saveAs(name));
+  $("sv-both").hidden = !changed; $("sv-both").textContent = "للاتنين"; $("sv-both").onclick = () => svTry(() => saveAs(name, true)); $("sv-only").focus();
+});
+$("m-save").onclick = async () => {
+  $("sv-pick").hidden = false; $("sv-ask").hidden = true; $("sv-msg").textContent = ""; $("sv-name").value = "";
+  const at = {}; for (const n of PROF.names) { const d = await idb(s => s.get("prof:" + n)).catch(() => null); at[n] = d ? d.at || 0 : null; }
+  $("sv-list").replaceChildren(...PROF.names.map(n => { const li = el("li"), b = el("button", "key" + (n === PROF.cur ? " cur" : "")); b.append(el("b", "", n), el("small", "", (n === PROF.cur ? "المفتوحة دلوقتي، " : "") + (at[n] === 0 ? "محفوظة" : whenSaved(at[n])))); b.onclick = () => svPick(n); li.append(b); return li; }));
+  $("d-save").showModal();
+};
+$("sv-form").onsubmit = e => { e.preventDefault(); const n = $("sv-name").value.trim(); if (n) svPick(n); };
+/* قبل ما تفتح: قداس ولا عشية؟ */
+let svc = PROF.cur;
+const paintSvc = () => $("m-svc").replaceChildren(...PROF.names.map(n => { const b = el("button", "", n); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(n === svc)); b.onclick = () => { svc = n; paintSvc(); }; return b; }));
+paintSvc();
 /* نقل الإعدادات لجهاز تاني، أو من الموقع للبرنامج. مفاتيح البث مابتتنقلش */
 $("pr-out").onclick = async () => {
-  await idb(s => s.put(snapshot(), "prof:" + PROF.cur)); const all = {};
+  await putProf(PROF.cur); const all = {};
   for (const n of PROF.names) { const d = await idb(s => s.get("prof:" + n)); if (d) all[n] = { ...d, scenes: await idb(s => s.get("scenes:" + n)) || [] }; }
   const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "ava-bigol", all })], { type: "application/json" })); a.download = "AVA-Bigol-settings.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
@@ -1366,6 +1405,8 @@ if (STUDIO) {
     await runLive(false);
   };
   $("gl-form").onsubmit = async e => { e.preventDefault(); if (outBusy || outOn) return; $("gl-msg").textContent = ""; $("gl-go").disabled = true; $("gl-go").textContent = "بيجهّز القناة…"; if (await runLive(true)) $("d-live").close(); };
+  RC.start = async () => { await openReady(); if (!progUp()) return lastLine("شاشة البث لسه بتفتح", true); if ($("gl-go").disabled) return lastLine("اربط القناة من الكمبيوتر الأول: تبويب البث", true); $("gl-form").requestSubmit(); };
+  RC.stop = () => { sure = Date.now(); $("m-golive").click(); };
   async function runLive(start) {
     outBusy = true; paintOut();
     let intro = false, good = true;
@@ -1551,13 +1592,13 @@ function linkProgram() {
     if (P.conn === c && d && d.t === "fps") { ST.fps = d.f; return paintStats(); }
     if (P.conn === c && d && d.t === "slots") { MON.slots = d.m || {}; return paintLive(); }
     if (P.conn === c && d && d.t === "state") { if (!M.air && d.uid) { M.air = d.uid; store.set("main", M.air); } P.live = d.live === undefined ? null : d.live; P.obs = !!d.obs; renderCams(); } });
-  c.on("close", () => { if (P.conn === c) { trStop(); P.conn = null; P.live = null; renderCams(); } });
+  c.on("close", () => { if (P.conn === c) { trStop(true); P.conn = null; P.live = null; renderCams(); } });
 }
 const progUp = () => !!(P.conn && P.conn.open);
 const isAir = uid => { if (progUp()) return M.air === uid || pipOn(uid) || keyOn(uid) || layOn(uid); const m = M.live.get(uid); return m && m.obs && m.obsAir !== null ? m.obsAir : M.air === uid; };
 function ping(m) {
   const s = members[m.uid] || {};
-  send(m, { t: "ping", ts: Date.now(), num: s.num, talking: M.talking && targets().includes(m), air: M.air === m.uid || pipOn(m.uid) || keyOn(m.uid) || layOn(m.uid), nxt: M.pvw === m.uid && progUp(), mon: M.air === m.uid || M.pvw === m.uid || pipOn(m.uid) });
+  send(m, { t: "ping", ts: Date.now(), num: s.num, talking: (M.talking || RC.talk) && targets().includes(m), air: M.air === m.uid || pipOn(m.uid) || keyOn(m.uid) || layOn(m.uid), nxt: M.pvw === m.uid && progUp(), mon: M.air === m.uid || M.pvw === m.uid || pipOn(m.uid) });
 }
 function route() {
   const to = new Set(targets());
@@ -1593,7 +1634,7 @@ function commit(mix) { // المعاينة كلها بتطلع مرة واحدة
 function take(mix) {
   if (TR.on) return mix ? trAuto(mix) : trFinish();
   if (!canTake()) return lastLine("جهّز حاجة في المعاينة الأول", true);
-  if (mix && ((PREP && dirty()) || (AIR.g && AIR.g.split)) && trBegin()) return trAuto(mix);
+  if (mix && (!progUp() || (PREP && dirty()) || (AIR.g && AIR.g.split)) && trBegin()) return trAuto(mix);
   commit(mix);
 }
 const softMs = () => +$("mix-ms").value;
@@ -1680,27 +1721,40 @@ const trSig = () => { const m = stgMsg(); return JSON.stringify(m, (k, v) => (k 
 const canTake = () => (!!M.pvw && M.pvw !== M.air && avail(M.pvw)) || (PREP && dirty());
 function trBegin() {
   if (TR.on) return true;
-  if (!progUp() || G.title || G.black || !canTake()) return false;
-  TR.on = true; TR.sig = trSig(); P.conn.send(stgMsg()); paintTake(); return true;
+  if (G.title || G.black || !canTake()) return false;
+  TR.on = true; TR.local = !progUp(); TR.sig = trSig(); if (TR.local) ghostOn(); else P.conn.send(stgMsg()); paintTake(); return true;
 }
 function trSync() { // عدّل في المعاينة والشريط في النص؟ التعديل يدخل مع الصورة
-  if (!TR.on) return; const s = trSig(); if (s !== TR.sig) { TR.sig = s; P.conn.send(stgMsg()); }
+  if (!TR.on) return; const s = trSig(); if (s !== TR.sig) { TR.sig = s; if (TR.local) ghostDraw(); else P.conn.send(stgMsg()); }
 }
-function trBars(v, from) { for (const b of TR.bars()) if (b !== from) b.value = Math.round(v * 1000); for (const b of TR.bars()) b.style.setProperty("--p", v * 100 + "%"); }
+/* شاشة اللايف مقفولة؟ الدمج يبان على شاشة الهوا هنا، وكل حاجة تشتغل زي ما هي */
+let blendLays = [];
+function ghostOn() {
+  ghostOff(); const hosts = [document.querySelector(".mon.pgm .scr"), mvOpen() && MV.q(".mv-mon.air .scr")].filter(Boolean);
+  blendLays = hosts.map(host => { const e = el("div", "ghost"), t = el("div"), d = el("div"), g = el("div"); d.append(el("div")); e.append(t, d, g); e.style.opacity = 0; host.append(e); g.vidFor = camTile(pvwUid); return { e, t, d, g }; });
+  ghostDraw();
+}
+function ghostDraw() {
+  const u = pvwUid(), two = !!u && DUO.on && DUO.uid && DUO.uid !== u && avail(DUO.uid), R = two ? duoRects({ ...DUO, page: DOC.ratio || 0 }, u, barPct(G)) : null, put = (e, b) => Object.assign(e.style, { left: b[0] + "%", top: b[1] + "%", width: b[2] + "%", height: b[3] + "%" });
+  for (const { t, d, g } of blendLays) { const a = R ? R.a : [0, 0, 100, 100, "contain"]; put(t, a); t.hidden = !u || !avail(u); if (!t.hidden) tile(t, u, a[2], a[3], a[4]); d.hidden = !two; if (two) { put(d, R.b); tile(d.firstChild, DUO.uid, R.b[2], R.b[3]); } drawGfx(g, { ...G, title: null, black: false }); }
+}
+function ghostOff() { for (const x of blendLays) { redrawGfx.delete(x.g); x.e.remove(); } blendLays = []; }
+function trBars(v, from) { for (const x of blendLays) x.e.style.opacity = v; for (const b of TR.bars()) if (b !== from) b.value = Math.round(v * 1000); for (const b of TR.bars()) b.style.setProperty("--p", v * 100 + "%"); }
 TR.bars = () => [$("tbar"), MV.bar].filter(Boolean);
 function trStop(cancel) {
   clearTimeout(TR.auto); cancelAnimationFrame(TR.raf); TR.auto = 0; const was = TR.on; TR.on = false; TR.wait = false;
-  if (was && cancel && progUp()) P.conn.send({ t: "stg", off: 1 });
+  if (was && cancel && !TR.local && progUp()) P.conn.send({ t: "stg", off: 1 });
+  if (cancel || !was) ghostOff(); else setTimeout(() => { if (!TR.on) ghostOff(); }, 250);
   if (!TR.held) trBars(0);
 }
-function trFinish() { if (!TR.on) return; const c = P.conn; trStop(); commit(0); if (c && c.open) c.send({ t: "stg", end: 1 }); paintTake(); }
+function trFinish() { if (!TR.on) return; const c = P.conn; trStop(); commit(0); if (!TR.local && c && c.open) c.send({ t: "stg", end: 1 }); paintTake(); }
 function trDrag(v, bar) {
   if (TR.lock || TR.auto) return;
-  if (!TR.on && !trBegin()) { TR.lock = true; bar.value = 0; return lastLine(!progUp() ? "شاشة اللايف لسه مش مفتوحة" : G.title || G.black ? "وقّف التتر أو الشاشة السودا الأول" : "جهّز حاجة في المعاينة الأول", true); }
+  if (!TR.on && !trBegin()) { TR.lock = true; bar.value = 0; return lastLine(G.title || G.black ? "وقّف التتر أو الشاشة السودا الأول" : "المعاينة زي اللايف بالظبط. اختار كاميرا أو غيّر التقسيم الأول", true); }
   trBars(v, bar);
   if (v >= .985) { TR.lock = true; TR.held = true; return trFinish(); }
   if (v <= .004) { TR.held = false; trStop(true); return paintTake(); }
-  P.conn.send({ t: "pos", v });
+  if (!TR.local) P.conn.send({ t: "pos", v });
 }
 function wireBar(bar) {
   const up = () => { TR.held = false; TR.lock = false; if (!TR.on) trBars(0); };
@@ -1709,7 +1763,7 @@ function wireBar(bar) {
 }
 function trAuto(ms) { // من مكان ما الشريط واقف لحد الآخر
   if (TR.auto) return; const from = +$("tbar").value / 1000, left = Math.max(120, ms * (1 - from));
-  P.conn.send({ t: "pos", v: 1, ms: left }); TR.auto = setTimeout(trFinish, left + 1500); TR.left = left; TR.from = from; paintTake();
+  TR.left = left; TR.from = from; if (TR.local) { TR.auto = setTimeout(trFinish, left + 40); trRun(); } else { P.conn.send({ t: "pos", v: 1, ms: left }); TR.auto = setTimeout(trFinish, left + 1500); } paintTake();
 }
 function trRun() { const t0 = performance.now(), f = () => { if (!TR.auto) return; const k = Math.min(1, (performance.now() - t0) / TR.left); trBars(TR.from + (1 - TR.from) * k); if (k < 1) TR.raf = requestAnimationFrame(f); }; f(); }
 wireBar($("tbar"));
@@ -1724,12 +1778,13 @@ $("m-multi").onclick = async () => {
   const d = w.document; d.title = "شاشة المخرج - AVA Bigol FOR Live"; d.documentElement.lang = "ar"; d.documentElement.dir = "rtl";
   const css = d.createElement("link"); css.rel = "stylesheet"; css.href = document.querySelector("link[rel=stylesheet]").href; d.head.append(css);
   d.body.className = "multi";
-  d.body.innerHTML = '<section class="mv-top"><figure class="mv-mon air"><div class="scr"><div class="mv-t"></div><video class="mv-real" muted playsinline hidden></video><div class="mv-g"></div></div><figcaption><b>الهوا</b><span></span></figcaption></figure><figure class="mv-mon pvw"><div class="scr"><div class="mv-t"></div><div class="mv-d" hidden><div></div></div><canvas hidden></canvas><div class="mv-g"></div><div class="mv-c"></div></div><figcaption><b>المعاينة</b><span></span></figcaption></figure></section><section class="mv-ctl"><button class="key mv-mix">طلّع على اللايف</button><button class="key mv-cut">قطع فوري</button><label class="tb"><span>المعاينة</span><input type="range" min="0" max="1000" value="0" dir="ltr" aria-label="اسحب المعاينة على اللايف"><span>اللايف</span></label><button class="key mv-one" aria-pressed="false">الدوسة تطلع لايف على طول</button><button class="key mv-prev">الصفحة السابقة</button><button class="key mv-next">الصفحة التالية</button><button class="key mv-full">ملء الشاشة</button></section><section class="mv-lay"></section><ul class="mv-src"></ul><p class="mv-no" hidden>مفيش كاميرات أو مصادر متوصلة لسه.</p>';
+  d.body.innerHTML = '<section class="mv-top"><figure class="mv-mon air"><div class="scr"><div class="mv-t"></div><video class="mv-real" muted playsinline hidden></video><div class="mv-g"></div></div><figcaption><b>اللايف</b><span></span></figcaption></figure><figure class="mv-mon pvw"><div class="scr"><div class="mv-t"></div><div class="mv-d" hidden><div></div></div><canvas hidden></canvas><div class="mv-g"></div><div class="mv-c"></div></div><figcaption><b>المعاينة</b><span></span></figcaption></figure></section><section class="mv-ctl"><button class="key mv-mix">طلّع على اللايف</button><button class="key mv-cut">قطع فوري</button><label class="tb"><span>المعاينة</span><input type="range" min="0" max="1000" value="0" dir="ltr" aria-label="اسحب المعاينة على اللايف"><span>اللايف</span></label><button class="key mv-one" aria-pressed="false">الدوسة تطلع لايف على طول</button><button class="key mv-prev">الصفحة السابقة</button><button class="key mv-next">الصفحة التالية</button><button class="key mv-full">ملء الشاشة</button></section><section class="mv-lay"></section><section class="mv-in"><ul class="mv-src"></ul><div class="mv-no" hidden><b>مفيش كاميرات متوصلة</b><p>أول ما المصور يفتح اللينك ويشغّل الكاميرا، صورته هتظهر هنا. والـ PDF أو الفيديو ضيفه من «المصادر» في الشاشة الأساسية.</p><button class="key mv-inv">ضيف مصور</button></div></section><p class="mv-say" role="status" hidden></p>';
   const q = s => d.querySelector(s); MV.q = q; MV.sig = ""; MV.bar = q("input[type=range]"); wireBar(MV.bar);
   q(".mv-cut").onclick = () => take(0); q(".mv-mix").onclick = () => take(softMs());
   q(".mv-one").onclick = () => { MV.live = !MV.live; paintMulti(); };
   q(".mv-prev").onclick = () => $("d-prev").click(); q(".mv-next").onclick = () => $("d-next").click();
   q(".mv-full").onclick = () => { if (STUDIO) return STUDIO.multiFull(); d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen().catch(() => {}); };
+  q(".mv-inv").onclick = () => { window.focus(); $("m-invite").click(); };
   const [ga, gp] = d.querySelectorAll(".mv-g"); MV.ga = ga; MV.gp = gp; ga.vidFor = camTile(() => M.air); gp.vidFor = camTile(pvwUid);
   d.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (["Space", "Enter"].includes(e.code)) { if (e.code === "Space") e.preventDefault(); } if (e.code === "F11") return; document.dispatchEvent(new KeyboardEvent("keydown", { code: e.code, key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, repeat: e.repeat, bubbles: true, cancelable: true })); });
   d.addEventListener("keyup", e => { if (e.target.tagName !== "INPUT") document.dispatchEvent(new KeyboardEvent("keyup", { code: e.code, key: e.key, bubbles: true })); });
@@ -1754,7 +1809,7 @@ function paintMulti() {
   const two = !!u && DUO.on && DUO.uid && DUO.uid !== u && avail(DUO.uid), R = two ? duoRects({ ...DUO, page: DOC.ratio || 0 }, u, barPct(G)) : null, md = q(".mv-d"), put = (e, b) => Object.assign(e.style, { left: b[0] + "%", top: b[1] + "%", width: b[2] + "%", height: b[3] + "%" });
   { const a = R ? R.a : [0, 0, 100, 100, "contain"]; mvTile(tp, u, a[2], a[3], a[4], true); put(tp, a); } md.hidden = !two; if (two) { put(md, R.b); tile(md.firstChild, DUO.uid, R.b[2], R.b[3]); }
   const kc = q("canvas"); kc.hidden = $("pvw-key").hidden; if (!kc.hidden) put(kc, keyBox(KEY, barPct(G)) || [0, 0, 100, 100]);
-  na.textContent = nm(M.air); np.textContent = nm(u);
+  na.textContent = [nm(M.air), progUp() ? "" : "شاشة اللايف مقفولة"].filter(Boolean).join("، "); np.textContent = [nm(u), PREP && dirty() ? "تعديل لسه ماطلعش" : ""].filter(Boolean).join("، ");
   const ok = canTake(); q(".mv-cut").disabled = !ok && !TR.on; q(".mv-mix").disabled = (!ok && !TR.on) || !!TR.auto; q(".mv-one").setAttribute("aria-pressed", String(MV.live));
   q(".mv-prev").hidden = q(".mv-next").hidden = !DOC.pages.length;
   const n = splitNo(), list = inputsOn(), cells = [...Array(n).keys()].map(cellUid), cols = Math.max(4, Math.ceil(Math.sqrt(list.length * 2)));
@@ -1762,7 +1817,7 @@ function paintMulti() {
   const sig = JSON.stringify([list.map(x => [x, srcName(x), isAir(x), cells.indexOf(x)]), u, SP.cur, G.split && [G.split.lay, G.split.gap, barPct(G)], SC.map(c => [c.id, c.name]), scCur, SCA.id]);
   if (sig !== MV.sig) {
     MV.sig = sig;
-    q(".mv-c").replaceChildren(...(n ? splitRects(G) : []).map((r, i) => { const b = el("button", i === SP.cur ? "cur" : "", String(i + 1)); b.setAttribute("aria-label", "الخانة " + (i + 1)); put(b, r); b.onclick = () => { SP.cur = i; paintScr(true); paintMulti(); }; return b; }));
+    q(".mv-c").replaceChildren(...(n ? splitRects(G) : []).map((r, i) => { const b = el("button", i === SP.cur ? "cur" : ""), cu = cellUid(i); b.append(el("b", "", String(i + 1))); if (!cu || !avail(cu)) b.append(el("span", "", i === SP.cur ? "اختار كاميرا من تحت" : "فاضية")); b.setAttribute("aria-label", "الخانة " + (i + 1)); put(b, r); b.onclick = () => { SP.cur = i; paintScr(true); paintMulti(); }; return b; }));
     q(".mv-lay").replaceChildren(...layBtns(), ...SC.map(c => { const b = el("button", "key mv-sc" + (c.id === scCur ? " cur" : "") + (c.id === SCA.id ? " air" : ""), c.name); b.onclick = () => openScene(c, MV.live); return b; }));
     const ul = q(".mv-src"), old = new Map([...ul.children].map(x => [x.dataset.uid, x]));
     list.forEach((x, i) => {
@@ -1841,7 +1896,7 @@ function goLive(uid, mix = 0, full = false) {
   if (uid === M.pip && was) { DUO.uid = was; AIR.duo = duoOf(); pushDuo(); }   // التاني بقى الأساسي: يبدلوا مع بعض
   if (progUp()) M.pvw = was && was !== uid ? was : M.pvw === uid ? null : M.pvw; // اللي نزل من الهوا يرجع للمعاينة
   setAir(M.air === uid ? null : uid, mix);
-  lastLine(progUp() ? `${label(uid)} على الهوا` : STUDIO ? "شاشة البث لسه بتفتح…" : "شاشة اللايف مقفولة. افتحها من خيارات ← كبّر اللايف", !progUp());
+  lastLine(progUp() ? `${label(uid)} على الهوا` : STUDIO ? "شاشة البث لسه بتفتح…" : "شاشة اللايف مقفولة. افتحها من الكمبيوتر: «افتح شاشة اللايف»", !progUp());
 }
 function setAir(uid, mix = 0) {
   M.air = uid; store.set("main", uid); autoTag();
@@ -1971,7 +2026,11 @@ function renderCues() {
   $("rec-note").hidden = cues.some(c => clips.has(c.id));
 }
 let lastTimer = null;
-function lastLine(text, warn) { $("m-last").textContent = text; $("m-last").classList.toggle("warn", !!warn); }
+function lastLine(text, warn) {
+  if (RC.all.size) rcSay(text, warn);
+  $("m-last").textContent = text; $("m-last").classList.toggle("warn", !!warn);
+  if (mvOpen() && MV.q) { const e = MV.q(".mv-say"); e.textContent = text; e.hidden = !text; e.classList.toggle("warn", !!warn); clearTimeout(MV.say); MV.say = setTimeout(() => { e.hidden = true; }, 4000); } // الرسالة تبان في شاشة المخرج كمان
+}
 function fire(c) {
   const to = targets();
   if (!to.length) return lastLine(M.live.size ? "الكاميرا المختارة مش متصلة أو مكتومة" : "مفيش كاميرات متصلة", true);
@@ -2866,10 +2925,199 @@ function startProgram(room) {
   });
 }
 
+/* ============================== تحكم المخرج من الموبايل ==============================
+   الكمبيوتر هو اللي شغال، والموبايل ريموت: بيشوف نفس الصور ويبعت نفس الأوامر. الكود السري بيتبعت جوه الاتصال المشفر بس. */
+const rcToken = () => { let t = store.get("rctoken", ""); if (!validCode(t, 16)) store.set("rctoken", t = randomCode(16)); return t; };
+const rcUrl = () => SITE + "remote/#rm=" + M.room + "." + rcToken() + packRelay();
+function rcAccept(conn) {
+  let r = null; const late = setTimeout(() => { if (!r) conn.close(); }, 9000);
+  conn.on("data", d => {
+    if (!d || typeof d !== "object") return;
+    if (!r) {
+      if (d.t !== "hi") return; clearTimeout(late);
+      if (d.k !== rcToken()) { conn.send({ t: "no" }); return setTimeout(() => conn.close(), 400); }
+      if (RC.all.size >= 4) { conn.send({ t: "full" }); return setTimeout(() => conn.close(), 400); }
+      r = { conn, seen: Date.now(), sent: "", g: null, a: null, th: {} }; RC.all.add(r); lastLine("موبايل المخرج اتصل"); rcPaint(); rcPush(); rcVideo(r); return;
+    }
+    r.seen = Date.now(); if (d.t === "ping") return conn.send({ t: "pong" });
+    if (d.t === "sdp" && r.pc && typeof d.sdp === "string") return r.pc.setRemoteDescription({ type: "answer", sdp: d.sdp }).catch(() => {});
+    if (d.t === "video") return rcVideo(r);
+    if (d.t === "do") { try { rcDo(r, String(d.a), d.v); } catch { /* أمر غلط */ } lazyRc(); }
+  });
+  const gone = () => { clearTimeout(late); if (r && RC.all.delete(r)) { rcTalk(r, false); if (r.held && TR.on && !TR.auto) trStop(true); if (r.pc) r.pc.close(); if (r.src) r.src.disconnect(); lastLine("موبايل المخرج فصل", true); rcPaint(); } };
+  conn.on("close", gone); conn.on("error", gone); if (conn.on) conn.on("iceStateChanged", s => { if (s === "failed" || s === "closed") gone(); }); r && (r.gone = gone); conn.rcGone = gone;
+}
+function rcTalk(r, on) {
+  if (on && !targets().length) return lastLine(M.live.size ? "الكاميرا المختارة مش متصلة أو مكتومة" : "مفيش كاميرات متصلة", true);
+  if (!r.gate) return; r.talk = on; r.gate.gain.setTargetAtTime(on ? 1 : 0, M.ctx.currentTime, .01);
+  RC.talk = [...RC.all].some(x => x.talk); route(); for (const m of M.live.values()) ping(m);
+}
+const rcSay = (text, warn) => { for (const r of RC.all) if (r.conn.open) r.conn.send({ t: "say", x: text, w: !!warn }); };
+const num = (v, a, b) => { v = Number(v); if (!Number.isFinite(v)) throw 0; return Math.max(a, Math.min(b, v)); };
+function rcDo(r, a, v) {
+  const src = u => { u = String(u); if (!avail(u)) throw 0; return u; };
+  if (a === "pick") choose(src(v));
+  else if (a === "live") { if (G.split && PREP) { choose(src(v)); take(softMs()); } else goLive(src(v), softMs()); }
+  else if (a === "split") { if (v === "" || Object.hasOwn(SPLITS, v)) setSplit(v); }
+  else if (a === "cell") { SP.cur = Math.floor(num(v, 0, Math.max(0, splitNo() - 1))); paintScr(true); }
+  else if (a === "take") take(softMs());
+  else if (a === "cut") take(0);
+  else if (a === "bar") { v = num(v, 0, 1); r.held = v > 0 && v < .985; $("tbar").value = Math.round(v * 1000); trDrag(v, $("tbar")); }
+  else if (a === "barup") { r.held = false; TR.held = false; TR.lock = false; if (!TR.on) trBars(0); }
+  else if (a === "show") { const [k, on] = v; if (SHOWS.some(s => s[0] === k) || layers().some(l => l.id === k)) { toggleShow(k, !!on); if ($("sr-msg").textContent) lastLine($("sr-msg").textContent, true); } }
+  else if (a === "bartext") { $("sr-bar").value = String(v).slice(0, 300); $("sr-bar").oninput({ target: $("sr-bar") }); }
+  else if (a === "spk") { for (const [id, x, n] of [["sr-n", v[0], 40], ["sr-t", v[1], 60]]) { $(id).value = String(x || "").slice(0, n); $(id).oninput({ target: $(id) }); } }
+  else if (a === "scene") { const c = SC.find(x => x.id === v); if (c) openScene(c); }
+  else if (a === "black") $("m-black").click();
+  else if (a === "mute") { X.mute = !X.mute; sendMix(); renderMixer(true); }
+  else if (a === "doc") $(v > 0 ? "d-next" : "d-prev").click();
+  else if (a === "cue") { const c = cues.find(x => x.id === v); if (c) fire(c); }
+  else if (a === "sel") { M.sel = new Set(v && members[v] ? [String(v)] : []); targetChanged(); }
+  else if (a === "talk") rcTalk(r, !!v);
+  else if (a === "rec" && STUDIO) $("m-rec").click();
+  else if (a === "golive" && STUDIO && !outBusy) { if (v && !outOn) RC.start(); else if (!v && outOn) RC.stop(); }
+  else if (a === "drop") $("pvw-drop").click();
+}
+function rcState() {
+  const inP = splitNo() ? [...Array(splitNo()).keys()].map(cellUid) : [pvwUid() || ""];
+  return { t: "st", prof: PROF.cur, air: M.air, pvw: pvwUid() || null, up: progUp(), studio: !!STUDIO, can: canTake() || TR.on, busy: !!TR.auto, bar: +$("tbar").value, on: TR.on,
+    src: inputsOn().map(u => ({ u, n: srcName(u), air: isAir(u), p: inP.indexOf(u), s: M.live.get(u) ? !!M.live.get(u).stale : false, b: M.live.get(u) && typeof M.live.get(u).bat === "number" ? M.live.get(u).bat : null })),
+    lay: G.split ? G.split.lay : "", cells: inP, cur: SP.cur, dirty: PREP && dirty(), black: !!G.black, title: !!G.title, mute: !!X.mute, rec: recOn, live: outOn, wait: outBusy, since: (P.live || 0) || recSinceOf(), doc: DOC.pages.length ? [DOC.n + 1, DOC.pages.length] : null, ratio: DOC.ratio || 0,
+    shows: [...SHOWS.map(([k, n]) => [k, n, swOn[k] ? swOn[k]() : !!G[BUILT[k].on], k === "bar" || k === "lt" || k === "tag" || !BUILT[k].has || !!BUILT[k].has()]), ...layers().map(l => [l.id, nameOf(l.id), !l.off, true])], bart: (G.bar && G.bar.text) || "", spk: [spk.n, spk.t],
+    sc: SC.map(c => [c.id, c.name, c.id === scCur, c.id === SCA.id]), cues: cues.map(c => [c.id, c.text]), sel: [...M.sel], cams: Object.keys(members).filter(u => M.live.has(u)).map(u => [u, label(u) + " " + members[u].name]), slots: MON.mv ? MON.slots : {}, duo: [duoOf(), AIR.duo || duoOf()], look: LOOK };
+}
+const recSinceOf = () => (typeof recSince === "undefined" ? 0 : recSince) || 0;
+function rcPush() {
+  if (!RC.all.size || !M.on) return; const st = rcState(), sig = JSON.stringify(st);
+  for (const r of RC.all) {
+    if (!r.conn.open) continue;
+    const g = snapG(G), a = snapG(AIR.g), dg = gDelta(g, r.g), da = gDelta(a, r.a); r.g = g; r.a = a;
+    if (Object.keys(dg).length || Object.keys(da).length) r.conn.send({ t: "gfx", g: dg, a: da });
+    if (sig !== r.sent) { r.sent = sig; r.conn.send(st); }
+  }
+}
+RC.push = lazy(rcPush, 60);
+/* الصورة: كل الكاميرات في صورة واحدة، وصورة اللايف. نفس اللي عند المخرج على الكمبيوتر */
+const rcTracks = () => { const t = st => (st && st.getVideoTracks().find(x => x.readyState === "live")) || null; return [t(MON.mv), $("m-mon").classList.contains("real") ? t($("pgm-live").srcObject) : null]; };
+async function rcVideo(r) {
+  const tr = rcTracks(); r.vkey = tr.map(t => (t ? t.id : "")).join(); if (r.pc) r.pc.close(); if (r.src) { r.src.disconnect(); r.src = null; }
+  const pc = r.pc = new RTCPeerConnection(peerOpts().config || { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }), kinds = [];
+  pc.addTransceiver("audio", { direction: "recvonly" }); kinds.push("mic");
+  tr.forEach((t, i) => { if (!t) return; kinds.push(i ? "pgm" : "mv"); const x = pc.addTransceiver(t, { direction: "sendonly", sendEncodings: [i ? { maxBitrate: 2e6, scaleResolutionDownBy: 2, maxFramerate: 25 } : { maxBitrate: 16e5, maxFramerate: 12 }] }); try { const p = x.sender.getParameters(); p.degradationPreference = "maintain-framerate"; x.sender.setParameters(p).catch(() => {}); } catch { /* قديم */ } });
+  pc.ontrack = e => { // صوت المخرج من الموبايل للمصورين
+    const st = new MediaStream([e.track]); r.keep = new Audio(); r.keep.muted = true; r.keep.srcObject = st; r.keep.play().catch(() => {});
+    r.src = M.ctx.createMediaStreamSource(st); r.gate = M.ctx.createGain(); r.gate.gain.value = 0; r.src.connect(r.gate).connect(M.bus);
+  };
+  await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
+  if (r.pc === pc && r.conn.open) r.conn.send({ t: "sdp", sdp: pc.localDescription.sdp, k: kinds });
+}
+async function rcThumbs() { // شاشة اللايف مقفولة: صور متتابعة بدل الفيديو
+  if (MON.mv || !RC.all.size) return;
+  for (const [u, c] of cards) { const s = c.img.getAttribute("src"); if (!s || c.img.hidden) continue; let b = null; for (const r of RC.all) { if (r.th[u] === s || !r.conn.open || (r.conn.dataChannel && r.conn.dataChannel.bufferedAmount > 3e5)) continue; r.th[u] = s; try { b = b || await (await fetch(s)).arrayBuffer(); r.conn.send({ t: "th", u, b }); } catch { /* الصورة اتغيرت */ } } }
+}
+function rcPaint() { const n = RC.all.size; $("m-phone").classList.toggle("up", n > 0); $("rc-now").textContent = n ? (n === 1 ? "موبايل واحد متصل دلوقتي" : n + " موبايلات متصلة دلوقتي") : "مفيش موبايل متصل"; }
+if (APP === "director") {
+  every(1000, () => { if (!RC.all.size) return; rcPush(); rcThumbs(); const k = rcTracks().map(t => (t ? t.id : "")).join(); for (const r of [...RC.all]) { if (Date.now() - r.seen > 9000) { const c = r.conn; c.rcGone(); c.close(); } else if (r.vkey !== undefined && r.vkey !== k) rcVideo(r).catch(() => {}); } });
+  $("m-phone").onclick = () => { const q = qrcode(0, relay ? "L" : "M"); q.addData(rcUrl()); q.make(); $("rc-qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); rcPaint(); $("d-phone").showModal(); };
+  $("rc-copy").onclick = () => copy(rcUrl(), $("rc-copy"));
+  $("rc-new").onclick = () => { store.set("rctoken", randomCode(16)); for (const r of [...RC.all]) { r.conn.send({ t: "no" }); const c = r.conn; setTimeout(() => { c.rcGone(); c.close(); }, 300); } $("d-phone").close(); $("m-phone").click(); };
+}
+
+/* ---------- الموبايل نفسه ---------- */
+const Q = { room: "", token: "", peer: null, conn: null, st: null, g: { ...GFX0 }, a: { ...GFX0 }, pc: null, mic: null, micT: null, tab: "cams", direct: false, last: 0, bar: false, imgs: {} };
+const qDo = (a, v) => { if (Q.conn && Q.conn.open) Q.conn.send({ t: "do", a, v }); else qSay("مش متصل بالكمبيوتر", true); };
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch { /* مش مدعوم */ } };
+function qSay(t, w) { const e = $("rc-say"); e.textContent = t; e.hidden = !t; e.classList.toggle("warn", !!w); clearTimeout(Q.sayT); Q.sayT = setTimeout(() => { e.hidden = true; }, 3500); }
+function qNet(t, ok) { $("rc-net").textContent = t; $("rc-net").classList.toggle("ok", !!ok); $("v-rc").classList.toggle("off", !ok); }
+function startRemote(room, token) {
+  Q.room = room; Q.token = token; show("v-rc"); keepScreenOn(); qNet("بيتصل بالكمبيوتر…"); qTab("cams");
+  if (Q.peer) return qLink();
+  const mk = () => { const p = Q.peer = new Peer(peerOpts()); p.on("open", qLink); autoReconnect(p, () => Q.peer === p); p.on("error", e => { if (e.type === "peer-unavailable") { qNet("البرنامج مقفول على الكمبيوتر"); Q.conn = null; } if (p.destroyed) setTimeout(() => { if (Q.peer === p) mk(); }, 3000); }); };
+  mk();
+  every(1000, () => { if (Q.stop) return; if (Q.conn && Q.conn.open) { Q.conn.send({ t: "ping" }); if (Date.now() - Q.last > 8000) { qNet("الاتصال قطع، بيرجع…"); Q.conn.close(); Q.conn = null; } } if (!Q.conn || (!Q.conn.open && Date.now() - Q.since > 9000)) qLink(); qClock(); });
+}
+function qLink() {
+  if (!Q.peer || !Q.peer.open || Q.stop || (Q.conn && Q.conn.open)) return; if (Q.conn) { const o = Q.conn; Q.conn = null; o.close(); }
+  const c = Q.conn = Q.peer.connect(masterId(Q.room), { reliable: true, metadata: { rc: 1 } }); Q.since = Q.last = Date.now();
+  c.on("open", () => { Q.last = Date.now(); c.send({ t: "hi", k: Q.token }); });
+  c.on("data", d => {
+    if (Q.conn !== c || !d) return; Q.last = Date.now();
+    if (d.t === "no") { Q.stop = true; store.set("rm", ""); show("v-rjoin"); $("rj-err").textContent = "الكود ده اتغير. افتح الكود الجديد من البرنامج على الكمبيوتر."; }
+    else if (d.t === "full") qNet("فيه 4 موبايلات متصلين خلاص");
+    else if (d.t === "gfx") { Object.assign(Q.g, d.g); Object.assign(Q.a, d.a); lazyQ(); }
+    else if (d.t === "st") { Q.st = d; qNet("متصل", true); MON.slots = d.slots || {}; DOC.ratio = d.ratio; lazyQ(); }
+    else if (d.t === "say") qSay(d.x, d.w);
+    else if (d.t === "sdp") qVideo(d).catch(() => {});
+    else if (d.t === "th") { const o = Q.imgs[d.u], s = URL.createObjectURL(new Blob([d.b], { type: "image/jpeg" })); Q.imgs[d.u] = s; const im = new Image(); im.src = s; cards.set(d.u, { img: im }); lazyQ(); if (o) setTimeout(() => URL.revokeObjectURL(o), 1500); }
+  });
+  c.on("close", () => { if (Q.conn === c) { Q.conn = null; if (!Q.stop) qNet("الاتصال قطع، بيرجع…"); } });
+}
+async function qVideo(d) {
+  if (Q.pc) Q.pc.close(); const pc = Q.pc = new RTCPeerConnection(peerOpts().config || { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }); let n = 0; const vids = d.k.filter(k => k !== "mic"); MON.mv = null; $("rc-real").srcObject = null;
+  pc.ontrack = e => { const k = vids[n++], st = new MediaStream([e.track]); if (k === "mv") MON.mv = st; else { $("rc-real").srcObject = st; $("rc-real").play().catch(() => {}); } lazyQ(); };
+  await pc.setRemoteDescription({ type: "offer", sdp: d.sdp }); const a = pc.getTransceivers()[0]; a.direction = "sendonly"; Q.micT = a; if (Q.mic) await a.sender.replaceTrack(Q.mic).catch(() => {});
+  await pc.setLocalDescription(await pc.createAnswer()); await iceDone(pc); if (Q.pc === pc && Q.conn && Q.conn.open) Q.conn.send({ t: "sdp", sdp: pc.localDescription.sdp });
+  pc.onconnectionstatechange = () => { if (Q.pc === pc && pc.connectionState === "failed") setTimeout(() => { if (Q.pc === pc && Q.conn && Q.conn.open) Q.conn.send({ t: "video" }); }, 2500); };
+}
+function qTab(k) { Q.tab = k; document.querySelectorAll("#rc-tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.k === k))); document.querySelectorAll("#rc-body > section").forEach(s => { s.hidden = s.id !== "rp-" + k; }); lazyQ(); }
+const qBtn = (cls, text, fn) => { const b = el("button", cls, text); b.onclick = fn; return b; };
+const qList = (id, sig, make) => { const e = $(id), s = JSON.stringify(sig); if (e.dataset.sig === s) return; e.dataset.sig = s; e.replaceChildren(...make()); };
+function qPaint() {
+  const s = Q.st; if (!s) return; const real = $("rc-real").srcObject, nm = u => (s.src.find(x => x.u === u) || {}).n || "";
+  const has = u => !!u && s.src.some(x => x.u === u), put = (e, b) => Object.assign(e.style, { left: b[0] + "%", top: b[1] + "%", width: b[2] + "%", height: b[3] + "%" });
+  const mon = (host, u, g, duo, on) => { const [t, d, x] = [...host.children].slice(0, 3); x.hidden = !on; t.hidden = !on || !has(u); d.hidden = true; if (!on) return; const two = has(u) && duo.on && has(duo.uid) && duo.uid !== u, R = two ? duoRects({ ...duo, page: s.ratio }, u, barPct(g)) : null, a = R ? R.a : [0, 0, 100, 100, "contain"];
+    put(t, a); if (!t.hidden) tile(t, u, a[2], a[3], a[4]); if (two) { d.hidden = false; put(d, R.b); tile(d.firstChild, duo.uid, R.b[2], R.b[3]); } x.vidFor = camTile(() => u); drawGfx(x, { ...GFX0, ...g, title: null }); };
+  mon($("rc-air"), s.air, Q.a, s.duo[1], !real); $("rc-real").hidden = !real; mon($("rc-pvw"), s.pvw, { ...Q.g, black: false }, s.duo[0], true);
+  $("rc-airn").textContent = s.title ? "التتر شغال" : s.black ? "شاشة سودا" : nm(s.air); $("rc-pvwn").textContent = s.dirty ? "تعديل لسه ماطلعش" : nm(s.pvw);
+  $("rc-prof").textContent = s.prof; $("rc-take").disabled = !s.can || s.busy; $("rc-cut").disabled = !s.can; if (!Q.bar) { $("rc-bar").value = s.bar; $("rc-bar").style.setProperty("--p", s.bar / 10 + "%"); }
+  if (Q.tab === "cams") {
+    qList("rc-src", s.src.map(x => x.u), () => s.src.map(x => { const b = el("button"); b.dataset.u = x.u; b.append(el("div"), el("b"), el("em")); b.onclick = () => { buzz(15); qDo(Q.direct ? "live" : "pick", x.u); }; return b; }));
+    for (const b of $("rc-src").children) { const x = s.src.find(y => y.u === b.dataset.u); if (!x) continue; b.className = x.air ? "air" : x.p >= 0 ? "pvw" : ""; tile(b.children[0], x.u, 100, 100, "contain"); b.children[1].textContent = x.n; b.children[2].textContent = [x.air ? "لايف" : x.p >= 0 ? "معاينة" : "", s.lay && x.p >= 0 ? x.p + 1 : "", x.s ? "الاتصال ضعيف" : x.b !== null && x.b <= 20 ? "بطارية " + x.b + "%" : ""].filter(Boolean).join(" "); }
+    $("rc-none").hidden = s.src.length > 0; $("rc-doc").hidden = !s.doc; if (s.doc) $("rc-docn").textContent = `${s.doc[0]} من ${s.doc[1]}`;
+  }
+  if (Q.tab === "scr") {
+    qList("rc-lay", s.lay, () => [["", { n: "شاشة كاملة", c: [[0, 0, 100, 100]] }], ...Object.entries(SPLITS)].map(([id, L]) => { const b = qBtn("lay-b", undefined, () => qDo("split", id)), d = el("div"); b.setAttribute("aria-pressed", String(id === s.lay)); d.append(...L.c.map((r, i) => { const x = el("i", "", String(i + 1)); put(x, r); return x; })); b.append(d, el("span", "", L.n)); return b; }));
+    $("rc-cellh").hidden = !s.lay; qList("rc-cells", s.lay ? [s.cells, s.cur, s.src.map(x => x.n)] : 0, () => (s.lay ? s.cells.map((u, i) => { const b = qBtn("key" + (i === s.cur ? " cur" : ""), undefined, () => { qDo("cell", i); qTab("cams"); }); b.append(el("b", "", String(i + 1)), el("span", "", nm(u) || "فاضية")); return b; }) : []));
+    qList("rc-sc", s.sc, () => s.sc.map(([id, n, cur, air]) => qBtn("key" + (air ? " air" : cur ? " cur" : ""), n, () => qDo("scene", id)))); $("rc-scn").hidden = s.sc.length > 0;
+  }
+  if (Q.tab === "gfx") {
+    qList("rc-shows", s.shows, () => s.shows.map(([k, n, on, h]) => { const li = el("li"), l = el("label", "sw"), c = el("input"); c.type = "checkbox"; c.checked = on && h; c.disabled = !h; c.onchange = () => qDo("show", [k, c.checked]); l.append(c, el("span", "", n + (h ? "" : " (ضيفه من الكمبيوتر)"))); li.append(l); return li; }));
+    for (const [id, v] of [["rc-bart", s.bart], ["rc-n", s.spk[0]], ["rc-t", s.spk[1]]]) if (document.activeElement !== $(id)) $(id).value = v;
+  }
+  if (Q.tab === "cues") {
+    qList("rc-to", [s.cams, s.sel], () => [qBtn("key" + (s.sel.length ? "" : " cur"), "كل المصورين", () => qDo("sel", null)), ...s.cams.map(([u, n]) => qBtn("key" + (s.sel.includes(u) ? " cur" : ""), n, () => qDo("sel", u)))]);
+    qList("rc-cues", s.cues, () => s.cues.map(([id, t]) => qBtn("key", t, () => { buzz(20); qDo("cue", id); })));
+  }
+  if (Q.tab === "more") { $("rc-black").setAttribute("aria-pressed", String(s.black)); $("rc-mute").setAttribute("aria-pressed", String(s.mute)); $("rc-mute").textContent = s.mute ? "الصوت مكتوم. دوس يرجع" : "اكتم صوت اللايف"; $("rc-rec").hidden = $("rc-golive").hidden = !s.studio; $("rc-web").hidden = s.studio; $("rc-rec").textContent = s.rec ? "وقّف التسجيل" : "سجّل على الكمبيوتر"; $("rc-rec").setAttribute("aria-pressed", String(s.rec)); if (!Q.sure) $("rc-golive").textContent = s.wait ? "ثانية واحدة…" : s.live ? "وقّف اللايف" : "ابدأ اللايف"; $("rc-golive").disabled = s.wait; }
+  qClock();
+}
+function qClock() { const s = Q.st; if (!s) return; $("rc-live").hidden = !s.live && !s.rec; $("rc-live").textContent = (s.live ? "لايف " : "تسجيل ") + (s.since ? mmss(Date.now() - s.since) : ""); }
+const lazyQ = lazy(() => qPaint(), 30);
+if (APP === "remote") {
+  document.querySelectorAll("#rc-tabs button").forEach(b => { b.onclick = () => qTab(b.dataset.k); });
+  const bar = $("rc-bar"); let next = null, timer = 0;
+  const flush = () => { timer = 0; if (next !== null) { qDo("bar", next); next = null; timer = setTimeout(flush, 45); } };
+  bar.oninput = () => { const v = bar.value / 1000; Q.bar = true; bar.style.setProperty("--p", v * 100 + "%"); if (v >= .985 && !Q.hit) { Q.hit = true; buzz(30); } next = v; if (!timer) flush(); };
+  const up = () => { if (!Q.bar) return; if (next !== null) { qDo("bar", next); next = null; } qDo("barup"); Q.hit = false; setTimeout(() => { Q.bar = false; lazyQ(); }, 350); };
+  bar.onchange = up; for (const n of ["pointerup", "touchend", "pointercancel"]) bar.addEventListener(n, () => setTimeout(up, 20));
+  $("rc-take").onclick = () => { buzz(30); qDo("take"); }; $("rc-cut").onclick = () => { buzz(30); qDo("cut"); };
+  $("rc-direct").onchange = e => { Q.direct = e.target.checked; };
+  $("rc-dp").onclick = () => qDo("doc", -1); $("rc-dn").onclick = () => qDo("doc", 1);
+  $("rc-bart").onchange = e => qDo("bartext", e.target.value); for (const i of ["rc-n", "rc-t"]) $(i).onchange = () => qDo("spk", [$("rc-n").value, $("rc-t").value]);
+  $("rc-black").onclick = () => qDo("black"); $("rc-mute").onclick = () => qDo("mute"); $("rc-rec").onclick = () => qDo("rec");
+  $("rc-golive").onclick = () => { if (!Q.sure) { Q.sure = setTimeout(() => { Q.sure = 0; lazyQ(); }, 3500); $("rc-golive").textContent = "متأكد؟ دوس تاني"; return; } clearTimeout(Q.sure); Q.sure = 0; qDo("golive", !Q.st.live); };
+  $("rc-out").onclick = () => { store.set("rm", ""); Q.stop = true; if (Q.conn) Q.conn.close(); show("v-rjoin"); };
+  for (const f of document.querySelectorAll("#rc-mon figure")) f.onclick = () => { const m = $("rc-mon"), k = f.dataset.k; m.dataset.big = m.dataset.big === k ? "" : k; setTimeout(refit, 60); };
+  const talk = $("rc-talk"); let held = false;
+  const on = async e => { e.preventDefault(); if (held) return; held = true; if (!Q.mic) { talk.textContent = "اسمح بالميكروفون…"; try { Q.mic = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })).getAudioTracks()[0]; if (Q.micT) await Q.micT.sender.replaceTrack(Q.mic); } catch { held = false; talk.textContent = "دوس واتكلم مع المصورين"; return qSay("الميكروفون مرفوض. اسمح بيه من إعدادات المتصفح", true); } } if (!held) { talk.textContent = "دوس واتكلم مع المصورين"; return; } Q.mic.enabled = true; buzz(20); qDo("talk", true); talk.classList.add("on"); talk.textContent = "بتتكلم… سيب لما تخلص"; };
+  const off = () => { if (!held) return; held = false; talk.classList.remove("on"); talk.textContent = "دوس واتكلم مع المصورين"; if (Q.mic) { qDo("talk", false); setTimeout(() => { if (!held) Q.mic.enabled = false; }, 150); } };
+  talk.addEventListener("pointerdown", on); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) talk.addEventListener(n, off); talk.oncontextmenu = e => e.preventDefault(); document.addEventListener("visibilitychange", () => { if (document.hidden) off(); else keepScreenOn(); });
+}
+
 /* ============================== البداية ============================== */
 document.querySelectorAll("[data-close]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
 document.querySelectorAll("[data-home]").forEach(b => { b.onclick = () => { history.replaceState(null, "", baseUrl()); show("v-join"); }; });
-$("m-start").onclick = startMaster;
+$("m-start").onclick = async () => { await startMaster(); if (M.on && svc !== PROF.cur) await useProfile(svc).catch(() => lastLine("الإعدادات مافتحتش. اختارها من فوق", true)); };
 $("join-form").onsubmit = e => {
   e.preventDefault();
   const c = cleanCode($("join-code").value);
@@ -2908,6 +3156,10 @@ function boot() {
     return show("v-home");
   }
   if (APP === "director") return show("v-mstart");
+  if (APP === "remote") {
+    const [rm, k] = String(p.get("rm") || store.get("rm", "")).split("."); if (!validCode(rm || "", 8) || !validCode(k || "", 16)) return show("v-rjoin");
+    store.set("rm", rm + "." + k); history.replaceState(null, "", baseUrl()); return startRemote(rm, k);
+  }
   if (validCode(invited, 8)) openShooter(invited);
   else if (validCode(room, 8)) openShooter(room);
   else show("v-join");
@@ -2917,7 +3169,7 @@ let installer = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; document.querySelectorAll("[data-install]").forEach(b => { b.hidden = false; }); });
 window.addEventListener("appinstalled", () => document.querySelectorAll("[data-install]").forEach(b => { b.hidden = true; }));
 document.querySelectorAll("[data-install]").forEach(b => { b.onclick = async () => { if (!installer) return; installer.prompt(); await installer.userChoice; installer = null; b.hidden = true; }; });
-window.addEventListener("hashchange", () => { if (!M.on && !L.on) location.reload(); });
+window.addEventListener("hashchange", () => { if (APP === "remote" ? /rm=/.test(location.hash) : !M.on && !L.on) location.reload(); });
 boot();
 if ("serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost") navigator.serviceWorker.register(ROOT + "sw.js", { scope: ROOT }).catch(() => {});
 if (STUDIO) startMaster();                             // البرنامج يفتح على غرفة التحكم بآخر إعدادات

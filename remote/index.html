@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AVA Bigol Remote</title>
+<meta name="description" content="تحكم المخرج من الموبايل">
+<meta name="theme-color" content="#111316">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AVA Bigol Remote">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/director-192.png">
+<link rel="apple-touch-icon" href="../icons/director-192.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-app="remote" data-root="../">
+<svg class="sprite" aria-hidden="true">
+<symbol id="i-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /> </symbol>
+</svg>
+
+<main id="v-rjoin" class="view gate" hidden>
+  <h1 dir="ltr"><b>AVA Bigol</b> Remote</h1>
+  <p class="lead">تحكم المخرج من الموبايل</p>
+  <p class="soft">افتح البرنامج على الكمبيوتر، ودوس «موبايل المخرج»، وصوّر الكود اللي هيظهر بكاميرا الموبايل.</p>
+  <p class="err" id="rj-err" role="alert"></p>
+</main>
+<main id="v-rc" class="view" hidden>
+  <header><p id="rc-net" role="status"></p><b id="rc-prof"></b><p id="rc-live" hidden></p></header>
+  <div id="rc-mon" data-big=""><figure class="pgm" data-k="pgm"><div class="scr" id="rc-air"><div></div><div hidden><div></div></div><div></div><video id="rc-real" muted playsinline autoplay hidden></video></div><figcaption><b>اللايف</b><span id="rc-airn"></span></figcaption></figure><figure class="pvw" data-k="pvw"><div class="scr" id="rc-pvw"><div></div><div hidden><div></div></div><div></div></div><figcaption><b>المعاينة</b><span id="rc-pvwn"></span></figcaption></figure></div>
+  <nav id="rc-tabs" role="tablist"><button role="tab" data-k="cams">الكاميرات</button><button role="tab" data-k="scr">التقسيم</button><button role="tab" data-k="gfx">الكتابة</button><button role="tab" data-k="cues">الأوامر</button><button role="tab" data-k="more">البث</button></nav>
+  <div id="rc-body">
+    <section id="rp-cams"><label class="sw"><input type="checkbox" id="rc-direct"><span>الدوسة تطلع لايف على طول</span></label><div id="rc-src"></div><p id="rc-none" class="soft" hidden>مفيش كاميرات متوصلة لسه.</p><div id="rc-doc" class="row mid" hidden><button class="key grow" id="rc-dp">الصفحة السابقة</button><b id="rc-docn"></b><button class="key grow" id="rc-dn">الصفحة التالية</button></div></section>
+    <section id="rp-scr" hidden><div id="rc-lay"></div><h3 id="rc-cellh">دوس على خانة وبعدها اختار الكاميرا</h3><div id="rc-cells"></div><h3>المشاهد المحفوظة</h3><div id="rc-sc"></div><p id="rc-scn" class="soft" hidden>لسه مفيش مشاهد محفوظة. احفظها من الكمبيوتر.</p></section>
+    <section id="rp-gfx" hidden><label for="rc-bart">الشريط الإخباري</label><input id="rc-bart" maxlength="300" autocomplete="off"><div class="two"><div><label for="rc-n">اسم المتحدث</label><input id="rc-n" maxlength="40" autocomplete="off"></div><div><label for="rc-t">صفته</label><input id="rc-t" maxlength="60" autocomplete="off"></div></div><ul id="rc-shows"></ul></section>
+    <section id="rp-cues" hidden><div id="rc-to"></div><div id="rc-cues"></div></section>
+    <section id="rp-more" hidden><button class="key" id="rc-golive"></button><button class="key" id="rc-rec"></button><p id="rc-web" class="soft" hidden>البث والتسجيل بيشتغلوا لما المخرج يكون فاتح برنامج الويندوز.</p><button class="key" id="rc-black" aria-pressed="false">شاشة سودا</button><button class="key" id="rc-mute" aria-pressed="false"></button><button class="link" id="rc-out">افصل الموبايل ده</button></section>
+  </div>
+  <footer><label class="tb"><span>المعاينة</span><input type="range" id="rc-bar" min="0" max="1000" value="0" dir="ltr" aria-label="اسحب المعاينة على اللايف"><span>اللايف</span></label><div class="go"><button class="key" id="rc-take">طلّع على اللايف</button><button class="key" id="rc-cut">قطع فوري</button></div><button class="key" id="rc-talk">دوس واتكلم مع المصورين</button></footer>
+  <p id="rc-say" role="status" hidden></p>
+</main>
+
+<script src="../config.js"></script>
+<script src="../vendor/peerjs.min.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

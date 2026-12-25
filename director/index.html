@@ -31,6 +31,7 @@
 <symbol id="i-audio-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M2 10v3" /> <path d="M6 6v11" /> <path d="M10 3v18" /> <path d="M14 8v7" /> <path d="M18 5v13" /> <path d="M22 10v3" /> </symbol>
 <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /> </symbol>
 <symbol id="i-layout-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect width="7" height="9" x="3" y="3" rx="1" /> <rect width="7" height="5" x="14" y="3" rx="1" /> <rect width="7" height="9" x="14" y="12" rx="1" /> <rect width="7" height="5" x="3" y="16" rx="1" /> </symbol>
+<symbol id="i-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /> </symbol>
 <symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /> </symbol>
 <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /> </symbol>
 <symbol id="i-refresh-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /> </symbol>
@@ -54,6 +55,7 @@
 <main id="v-mstart" class="view gate" hidden>
   <h1 dir="ltr"><b>AVA Bigol</b> FOR Live</h1>
   <p class="lead">كاميراتك وعروضك وصوتك والبث، من شاشة واحدة.</p>
+  <div id="m-svc" role="radiogroup" aria-label="هتشتغل على إيه"></div>
   <button class="key main" id="m-start">افتح غرفة التحكم</button>
   <p class="soft">هيطلب إذن الميكروفون عشان تكلم المصورين. محدش بيسمعك غير وإنت دايس على زرار الكلام.</p>
   <p class="err" id="m-err" role="alert"></p>
@@ -63,18 +65,20 @@
 <main id="v-master" class="view console" hidden>
   <header>
     <p class="brand" dir="ltr"><b>AVA Bigol</b> FOR Live</p>
-    <select id="m-prof" aria-label="البند: الإعدادات المحفوظة"></select>
+    <select id="m-prof" aria-label="الإعدادات المفتوحة" title="افتح إعدادات"></select>
+    <button class="key" id="m-save">احفظ الإعدادات</button>
     <p id="m-net" role="status">بيتصل…</p>
     <ul id="m-dests" aria-label="حالة القنوات"></ul>
     <p id="m-live" role="timer" hidden></p>
     <button class="key ico" id="m-rec" data-studio aria-pressed="false" title="سجّل على الجهاز (F9)" hidden><i class="dot"></i><span id="m-rect">سجّل</span></button>
     <button class="key" id="m-golive" data-studio hidden>ابدأ اللايف</button>
+    <button class="key ico" id="m-phone" title="تحكم من موبايلك"><svg><use href="#i-smartphone"/></svg>موبايل المخرج</button>
     <button class="key ico" id="m-invite"><svg><use href="#i-user-plus"/></svg>ضيف مصور</button>
     <button class="key only" id="m-settings" aria-label="إعدادات"><svg><use href="#i-settings"/></svg></button>
   </header>
 
   <section id="m-mon" class="stage" aria-label="المعاينة والهوا">
-    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><video id="pgm-live" muted playsinline hidden></video><div id="pgm-gfx"></div><p id="pgm-note" data-web>شاشة اللايف مقفولة. دوس «كبّر اللايف»</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
+    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><video id="pgm-live" muted playsinline hidden></video><div id="pgm-gfx"></div><button id="pgm-note" data-web>افتح شاشة اللايف</button></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
     <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden><video id="pvw-live" muted playsinline hidden></video><div id="pvw-duo" hidden><div></div></div><canvas id="pvw-key" hidden></canvas><div id="pvw-gfx"></div><div id="ed-cells"></div><div id="ed" aria-label="محرر المعاينة"><i id="ed-gx" hidden></i><i id="ed-gy" hidden></i><div id="ed-box" hidden><b id="ed-name"></b><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div><p id="pvw-note">دوس على أي كاميرا أو مصدر، وشوفه هنا قبل ما يطلع</p></div><figcaption><b>المعاينة</b><span id="pvw-name"></span><em id="pvw-dirty" hidden>تعديل لسه ماطلعش</em><button id="pvw-drop" hidden>الغيه</button><button id="m-bigpv" aria-pressed="false" title="F10">كبّر المعاينة</button></figcaption></figure>
     <div class="trans">
       <button class="key" id="take-mix" title="Enter">طلّع على اللايف</button>
@@ -356,6 +360,17 @@
   <div id="pick-list"></div>
   <button class="link" data-close>إلغاء</button>
 </dialog>
+<dialog id="d-save" aria-labelledby="h-save">
+  <h2 id="h-save">الإعدادات دي بتاعة إيه؟</h2>
+  <p class="soft">بيتحفظ اللي قدامك كله: اللوجو والشريط والتتر والصوت والتقسيم والمشاهد والعرض.</p>
+  <div id="sv-pick">
+    <ul id="sv-list"></ul>
+    <form id="sv-form" class="row"><input id="sv-name" class="grow" maxlength="30" placeholder="مناسبة تانية، مثلاً: إكليل" aria-label="اسم مناسبة تانية" autocomplete="off"><button class="key" type="submit">احفظ</button></form>
+  </div>
+  <div id="sv-ask" hidden><p id="sv-q"></p><button class="key main" id="sv-only"></button><button class="key" id="sv-both"></button></div>
+  <p id="sv-msg" class="err" role="alert"></p>
+  <button class="link" id="sv-close" data-close>إلغاء</button>
+</dialog>
 <dialog id="d-prof" class="wide" aria-labelledby="h-prof">
   <h2 id="h-prof">البنود المحفوظة</h2>
   <p class="soft">كل بند له لوجوهاته وشريطه وتتره وموسيقته وصوته وملف الـ PDF بتاعه. أي تعديل بيتحفظ لوحده على البند المفتوح.</p>
@@ -364,6 +379,16 @@
   <div class="row gap"><button class="key grow" id="pr-out">احفظ كل الإعدادات في ملف</button><label class="key file grow">هات إعدادات من ملف<input type="file" id="pr-in" accept=".json,application/json"></label></div>
   <p id="pr-msg" class="hint" role="status"></p>
   <button class="key main" data-close>تمام</button>
+</dialog>
+<dialog id="d-phone" aria-labelledby="h-ph">
+  <h2 id="h-ph">اتحكم من موبايلك</h2>
+  <p>صوّر الكود بكاميرا موبايلك. الكمبيوتر يفضل مفتوح، وإنت تتحرك براحتك.</p>
+  <div id="rc-qr" role="img" aria-label="كود QR لموبايل المخرج"></div>
+  <p id="rc-now" class="soft" role="status"></p>
+  <button class="key main" id="rc-copy">انسخ اللينك</button>
+  <p class="soft">اللي معاه الكود ده يقدر يتحكم في اللايف، فابعته للمخرج بس. لو حد تاني شافه، غيّره.</p>
+  <button class="link" id="rc-new">غيّر الكود وافصل كل الموبايلات</button>
+  <button class="link" data-close>إغلاق</button>
 </dialog>
 <dialog id="d-invite" aria-labelledby="h-inv">
   <h2 id="h-inv">ضيف مصور</h2>

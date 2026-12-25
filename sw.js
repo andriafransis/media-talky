@@ -1,6 +1,6 @@
 // بيجيب آخر نسخة من GitHub دايماً، والكاش احتياطي لو النت وقع.
-const CACHE = "media-talky-2";
-const FILES = ["./", "director/", "camera/", "director/manifest.webmanifest", "camera/manifest.webmanifest", "style.css", "config.js", "app.js",
+const CACHE = "media-talky-3";
+const FILES = ["./", "director/", "camera/", "remote/", "remote/manifest.webmanifest", "director/manifest.webmanifest", "camera/manifest.webmanifest", "style.css", "config.js", "app.js",
   "vendor/peerjs.min.js", "vendor/qrcode.js", "vendor/plex-arabic-400.woff2", "vendor/plex-arabic-500.woff2", "vendor/plex-arabic-700.woff2", "vendor/plex-latin-400.woff2", "vendor/plex-latin-500.woff2", "vendor/plex-latin-700.woff2",
   "icons/director-192.png", "icons/director-512.png", "icons/camera-192.png", "icons/camera-512.png"];
 
