@@ -30,6 +30,9 @@
 <symbol id="i-monitor-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z" /> <path d="M12 17v4" /> <path d="M8 21h8" /> <rect x="2" y="3" width="20" height="14" rx="2" /> </symbol>
 <symbol id="i-audio-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M2 10v3" /> <path d="M6 6v11" /> <path d="M10 3v18" /> <path d="M14 8v7" /> <path d="M18 5v13" /> <path d="M22 10v3" /> </symbol>
 <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /> </symbol>
+<symbol id="i-layout-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect width="7" height="9" x="3" y="3" rx="1" /> <rect width="7" height="5" x="14" y="3" rx="1" /> <rect width="7" height="9" x="14" y="12" rx="1" /> <rect width="7" height="5" x="3" y="16" rx="1" /> </symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /> </symbol>
+<symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /> </symbol>
 <symbol id="i-refresh-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /> </symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /> </symbol>
 <symbol id="i-move" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M12 2v20" /> <path d="m15 19-3 3-3-3" /> <path d="m19 9 3 3-3 3" /> <path d="M2 12h20" /> <path d="m5 9-3 3 3 3" /> <path d="m9 5 3-3 3 3" /> </symbol>
@@ -72,17 +75,23 @@
 
   <section id="m-mon" class="stage" aria-label="المعاينة والهوا">
     <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><video id="pgm-live" muted playsinline hidden></video><div id="pgm-gfx"></div><p id="pgm-note" data-obs>شاشة اللايف مقفولة. دوس «كبّر اللايف»</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
-    <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden><video id="pvw-live" muted playsinline hidden></video><div id="pvw-duo" hidden><div></div></div><canvas id="pvw-key" hidden></canvas><div id="pvw-gfx"></div><div id="ed" aria-label="محرر المعاينة"><i id="ed-gx" hidden></i><i id="ed-gy" hidden></i><div id="ed-box" hidden><b id="ed-name"></b><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div><p id="pvw-note">دوس على أي كاميرا أو مصدر، وشوفه هنا قبل ما يطلع</p></div><figcaption><b>المعاينة</b><span id="pvw-name"></span><em id="pvw-dirty" hidden>تعديل لسه ماطلعش</em><button id="pvw-drop" hidden>الغيه</button><button id="m-bigpv" aria-pressed="false" title="F10">كبّر المعاينة</button></figcaption></figure>
+    <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden><video id="pvw-live" muted playsinline hidden></video><div id="pvw-duo" hidden><div></div></div><canvas id="pvw-key" hidden></canvas><div id="pvw-gfx"></div><div id="ed-cells"></div><div id="ed" aria-label="محرر المعاينة"><i id="ed-gx" hidden></i><i id="ed-gy" hidden></i><div id="ed-box" hidden><b id="ed-name"></b><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div><p id="pvw-note">دوس على أي كاميرا أو مصدر، وشوفه هنا قبل ما يطلع</p></div><figcaption><b>المعاينة</b><span id="pvw-name"></span><em id="pvw-dirty" hidden>تعديل لسه ماطلعش</em><button id="pvw-drop" hidden>الغيه</button><button id="m-bigpv" aria-pressed="false" title="F10">كبّر المعاينة</button></figcaption></figure>
     <div class="trans">
-      <button class="key" id="take-cut" title="المعاينة تطلع على الهوا فوراً">قطع فوري</button>
-      <button class="key" id="take-mix">تحويل ناعم</button>
-      <select id="mix-kind" aria-label="شكل التحويل"><option value="fade">مزج</option><option value="dip">عن طريق الأسود</option><option value="zoom">زووم ناعم</option><option value="slide">انزلاق</option></select>
-      <select id="mix-ms" aria-label="مدة المزج"><option value="300">0.3 ثانية</option><option value="500">0.5 ثانية</option><option value="1000">1 ثانية</option><option value="2000">2 ثانية</option><option value="3000">3 ثواني</option></select>
-      <label class="check prep" title="لما تكون شغالة، أي تعديل بيظهر في المعاينة الأول"><input type="checkbox" id="m-prep"><span>جهّز في المعاينة</span></label>
+      <button class="key" id="take-mix" title="Enter">طلّع على اللايف</button>
+      <button class="key" id="take-cut" title="من غير دمج">قطع فوري</button>
+      <label class="tb"><span>المعاينة</span><input type="range" id="tbar" min="0" max="1000" value="0" dir="ltr" aria-label="اسحب المعاينة على اللايف"><span>اللايف</span></label>
       <button class="key" id="m-black" aria-pressed="false">شاشة سودا</button>
-      <button class="key" id="m-full">كبّر اللايف</button><select id="m-screen" aria-label="الشاشة اللي اللايف يتكبّر عليها" hidden></select>
+      <button class="key" id="m-multi" aria-pressed="false">شاشة المخرج</button>
+      <details id="m-opt"><summary class="key">خيارات</summary><div>
+        <label for="mix-kind">شكل التحويل</label><select id="mix-kind"><option value="fade">مزج</option><option value="dip">عن طريق الأسود</option><option value="zoom">زووم ناعم</option><option value="slide">انزلاق</option></select>
+        <label for="mix-ms">مدة التحويل</label><select id="mix-ms"><option value="300">0.3 ثانية</option><option value="500">0.5 ثانية</option><option value="1000">1 ثانية</option><option value="2000">2 ثانية</option><option value="3000">3 ثواني</option></select>
+        <label class="check prep" title="لما تكون شغالة، أي تعديل بيظهر في المعاينة الأول"><input type="checkbox" id="m-prep"><span>جهّز في المعاينة الأول</span></label>
+        <button class="key" id="m-full">كبّر اللايف</button><select id="m-screen" aria-label="الشاشة اللي اللايف يتكبّر عليها" hidden></select>
+      </div></details>
     </div>
   </section>
+
+  <div id="m-web" hidden><p><b>إنت فاتح الموقع.</b> من هنا تجهّز وتتكلم مع المصورين. عشان تسجّل أو تبث على يوتيوب وفيسبوك، افتح برنامج AVA Bigol FOR Live من على سطح المكتب.</p><button id="m-webx">فهمت</button></div>
 
   <section class="scenes" aria-label="المشاهد">
     <div class="dock"><b>المشاهد</b><button class="key only" id="sc-add" aria-label="احفظ المعاينة مشهد" title="احفظ المعاينة مشهد"><svg aria-hidden="true"><use href="#i-plus"/></svg></button><button class="key only" id="sc-upd" aria-label="حدّث المشهد باللي في المعاينة" title="حدّث المشهد باللي في المعاينة"><svg aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><button class="key only" id="sc-ren" aria-label="غيّر الاسم" title="غيّر الاسم"><svg aria-hidden="true"><use href="#i-pencil"/></svg></button><button class="key only" id="sc-del" aria-label="احذف المشهد" title="احذف المشهد"><svg aria-hidden="true"><use href="#i-trash-2"/></svg></button></div>
@@ -102,7 +111,21 @@
   <section class="mx" aria-label="ميكسر الصوت"><ul id="mx"></ul></section>
 
   <section class="side">
-    <div class="tabs" role="tablist"><button role="tab" data-tab="p-cues" aria-selected="true"><svg aria-hidden="true"><use href="#i-megaphone"/></svg>الأوامر</button><button role="tab" data-tab="p-gfx" aria-selected="false"><svg aria-hidden="true"><use href="#i-layers"/></svg>الجرافيك</button><button role="tab" data-tab="p-des" aria-selected="false"><svg aria-hidden="true"><use href="#i-move"/></svg>المحرر</button><button role="tab" data-tab="p-ttl" aria-selected="false"><svg aria-hidden="true"><use href="#i-clapperboard"/></svg>التتر</button><button role="tab" data-tab="p-src" aria-selected="false"><svg aria-hidden="true"><use href="#i-monitor-play"/></svg>المصادر</button><button role="tab" data-tab="p-img" aria-selected="false"><svg aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>الصورة</button><button role="tab" data-tab="p-aud" aria-selected="false"><svg aria-hidden="true"><use href="#i-audio-lines"/></svg>الصوت</button><button role="tab" data-tab="p-out" aria-selected="false"><svg aria-hidden="true"><use href="#i-radio"/></svg>البث</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="p-scr" aria-selected="false"><svg aria-hidden="true"><use href="#i-layout-dashboard"/></svg>الشاشة</button><button role="tab" data-tab="p-src" aria-selected="false"><svg aria-hidden="true"><use href="#i-monitor-play"/></svg>المصادر</button><button role="tab" data-tab="p-gfx" aria-selected="false"><svg aria-hidden="true"><use href="#i-layers"/></svg>الجرافيك</button><button role="tab" data-tab="p-aud" aria-selected="false"><svg aria-hidden="true"><use href="#i-audio-lines"/></svg>الصوت</button><button role="tab" data-tab="p-cues" aria-selected="true"><svg aria-hidden="true"><use href="#i-megaphone"/></svg>الأوامر</button><button role="tab" data-tab="p-out" aria-selected="false"><svg aria-hidden="true"><use href="#i-radio"/></svg>البث</button><button class="adv" role="tab" data-tab="p-des" aria-selected="false"><svg aria-hidden="true"><use href="#i-move"/></svg>المحرر</button><button class="adv" role="tab" data-tab="p-ttl" aria-selected="false"><svg aria-hidden="true"><use href="#i-clapperboard"/></svg>التتر</button><button class="adv" role="tab" data-tab="p-img" aria-selected="false"><svg aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>الصورة</button><button id="m-more" aria-expanded="false"><svg aria-hidden="true"><use href="#i-ellipsis"/></svg><span>أكتر</span></button></div>
+    <div id="p-scr" role="tabpanel" hidden>
+      <h3>1. قسّم الشاشة</h3>
+      <div id="sr-lay"></div>
+      <h3>2. مين في كل خانة</h3>
+      <ul id="sr-cells"></ul>
+      <div id="sr-opt" hidden><label class="slide" for="sr-gap"><span>المسافة بينهم</span><input type="range" id="sr-gap" min="0" max="3" step="0.1"></label><label class="slide" for="sr-bg"><span>لون الخلفية</span><input type="color" id="sr-bg"></label></div>
+      <div class="row"><label class="key grow" for="d-file">ضيف PDF أو صور</label><button class="key grow" id="sr-more">مصدر تاني</button></div>
+      <div class="row mid" id="sr-pages" hidden><button class="key grow" id="sr-prev">السابقة</button><b id="sr-pn"></b><button class="key grow" id="sr-next">التالية</button></div>
+      <h3>3. إيه اللي يظهر فوق الصورة</h3>
+      <div class="box"><ul id="sr-a" class="shows"></ul><input id="sr-bar" maxlength="300" autocomplete="off" aria-label="كلام الشريط الإخباري" placeholder="اكتب الخبر"></div>
+      <div class="box"><ul id="sr-b" class="shows"></ul><div class="two"><input id="sr-n" maxlength="40" autocomplete="off" aria-label="اسم المتحدث" placeholder="الاسم"><input id="sr-t" maxlength="60" autocomplete="off" aria-label="صفة المتحدث" placeholder="الصفة"></div></div>
+      <p id="sr-msg" class="err" role="alert"></p>
+      <ul id="sr-shows" class="shows"></ul>
+    </div>
     <div id="p-cues" role="tabpanel">
       <div class="target">
         <p id="m-target"></p>

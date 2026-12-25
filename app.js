@@ -145,7 +145,7 @@ function makeKeyer(kc) {
 }
 
 /* ---------- الجرافيك: نفس الرسم على OBS وعلى شاشة الهوا عند المخرج ---------- */
-const GFX0 = { color: "#ffb833", lt: null, logo: "", logoOn: false, logo2: "", logo2On: false, logo3: "", logo3On: false, occ: "", occOn: false, logoSize: 14, fx: "flip", fx2: "float", fxSpeed: "m", pos: null, barS: null, layers: null, assets: null, title: null, card: null, black: false, bar: null, clock: false, tagMode: "none", tag: "" };
+const GFX0 = { color: "#ffb833", lt: null, logo: "", logoOn: false, logo2: "", logo2On: false, logo3: "", logo3On: false, occ: "", occOn: false, logoSize: 14, fx: "flip", fx2: "float", fxSpeed: "m", pos: null, barS: null, layers: null, assets: null, split: null, title: null, card: null, black: false, bar: null, clock: false, tagMode: "none", tag: "" };
 const FX = ["none", "flip", "float", "shine", "pulse", "swing", "all"]; // حركة اللوجوهات
 function drawGfx(box, g) {
   if (!box.firstChild) {
@@ -196,8 +196,29 @@ function dress(e, s) { // المكان والحجم والشكل
   y.left = s.x + "%"; y.top = s.y + "%"; y.rotate = s.rot ? s.rot + "deg" : ""; y.setProperty("--op", (s.op === undefined ? 100 : s.op) / 100);
   if (s.fs !== undefined) { y.setProperty("--fsz", s.fs); y.color = C(s.color); y.background = C(s.bg); } else { y.width = s.w + "%"; e.dataset.shape = s.shape || "o"; y.setProperty("--bw", s.bw || 0); y.setProperty("--bc", C(s.bc) || "#ffffff"); y.setProperty("--fill", C(s.fill) || "transparent"); e.classList.toggle("sh", !!s.sh); }
 }
+/* تقسيم الشاشة: كل خانة x, y, عرض, طول. "@" = المصدر الأساسي، اللي صوته بيطلع */
+const SPLITS = {
+  h2: { n: "نص ونص", c: [[50, 0, 50, 100], [0, 0, 50, 100]] },
+  bs: { n: "كبير وجنبه صغير", c: [[30, 0, 70, 100], [0, 0, 30, 100]] },
+  pip: { n: "صورة في الركن", c: [[0, 0, 100, 100], [3, 65, 27, 30]] },
+  b2: { n: "كبير واتنين", c: [[34, 0, 66, 100], [0, 0, 34, 50], [0, 50, 34, 50]] },
+  v3: { n: "تلاتة", c: [[66.66, 0, 33.34, 100], [33.33, 0, 33.33, 100], [0, 0, 33.33, 100]] },
+  q4: { n: "أربعة", c: [[50, 0, 50, 50], [0, 0, 50, 50], [50, 50, 50, 50], [0, 50, 50, 50]] },
+  s6: { n: "ستة", c: [[66.66, 0, 33.34, 50], [33.33, 0, 33.33, 50], [0, 0, 33.33, 50], [66.66, 50, 33.34, 50], [33.33, 50, 33.33, 50], [0, 50, 33.33, 50]] }
+};
+function splitRects(g) {
+  const S = g.split && SPLITS[g.split.lay]; if (!S) return [];
+  const H = 100 - barPct(g), q = Math.max(0, Math.min(3, +g.split.gap || 0)) / 2, v = q * 16 / 9;
+  return S.c.map(([x, y, w, h], i) => { if (g.split.lay === "pip") return i ? [x, y * H / 100, w, h * H / 100] : [0, 0, 100, 100]; const l = x > .1 ? q : 0, r = x + w < 99.9 ? q : 0, t = y > .1 ? v : 0, b = y + h < 99.9 ? v : 0; return [x + l, y * H / 100 + t, w - l - r, h * H / 100 - t - b]; });
+}
+const splitLays = g => { const R = splitRects(g); return R.length ? [{ id: "sp-bg", type: "box", x: 0, y: 0, w: 100, h: 100, bg: g.split.bg }, ...R.map((r, i) => ({ id: "sp-" + i, type: "cam", uid: i ? (g.split.cells || [])[i] || "" : "@", x: r[0], y: r[1], w: r[2], h: r[3], fit: (g.split.fits || [])[i] || "", ...(g.split.lay === "pip" && i ? { bw: .2, bc: "#ffffff" } : {}) }))] : []; };
+const camLays = g => [...splitLays(g), ...(g.layers || [])].filter(l => l.type === "cam" && !l.off);
+function fitOf(uid, l, page) { // العرض والشاشات بتبان كلها، والكاميرات بتملا الخانة
+  if (l.fit) return l.fit; if (uid !== "s-doc" && uid !== "s-screen") return "cover";
+  const a = l.w * 16 / (l.h * 9); return uid === "s-doc" && page && a >= page && a < 16 / 9 ? "cover" : "contain";
+}
 function drawLayers(box, g) {
-  const host = box.querySelector(".lays"), list = (g.layers || []).filter(l => !l.off), seen = new Set(list.map(l => l.id));
+  const host = box.querySelector(".lays"), list = [...splitLays(g), ...(g.layers || [])].filter(l => !l.off), seen = new Set(list.map(l => l.id));
   for (const e of [...host.children]) if (!seen.has(e.dataset.id) && !e.dataset.bye) { e.dataset.bye = "1"; e.classList.remove("on"); setTimeout(() => { if (e.dataset.bye) e.remove(); }, 600); }
   list.forEach((l, i) => {
     let e = [...host.children].find(x => x.dataset.id === l.id);
@@ -245,6 +266,11 @@ function runBar(p, move, speed) { // العربي بيتحرك من الشمال
   p.style.setProperty("--from", -w + "px"); p.style.setProperty("--to", W + "px"); void p.offsetWidth;
   p.style.animation = `crawl ${((w + W) / (W * .08) / ((+speed || 100) / 100)).toFixed(1)}s linear infinite`;
 }
+const lazy = (fn, ms) => { // رسايل كتير ورا بعض = رسمة واحدة، ولو الجهاز تقيل يستنى أكتر
+  let busy = false, again = false;
+  const run = wait => { busy = true; setTimeout(() => { again = false; const a = performance.now(); try { fn(); } finally { setTimeout(() => { busy = false; if (again) run(0); }, Math.min(1500, (performance.now() - a) * 4)); } }, wait); };
+  return () => { if (busy) again = true; else run(ms); };
+};
 const redrawGfx = new Map();                        // يعيد القياس لما المقاس يتغير أو الخط يحمّل
 const refit = () => redrawGfx.forEach((g, box) => { const p = box.querySelector(".bar p"); if (p) p.dataset.key = ""; drawGfx(box, g); });
 window.addEventListener("resize", refit);
@@ -252,9 +278,12 @@ if (document.fonts) document.fonts.addEventListener("loadingdone", refit);
 const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = n => String(n).padStart(2, "0"); return (h ? h + ":" : "") + x(m) + ":" + x(t % 60); };
 function tickClocks() {
   const now = new Date().toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit" });
-  document.querySelectorAll(".clock").forEach(e => { e.textContent = now; });
-  document.querySelectorAll(".slate time, .lay time").forEach(e => { const u = +e.dataset.until; e.hidden = !u; if (u) e.textContent = mmss(u - Date.now()); });
+  for (const D of [document, ...(mvDoc() ? [mvDoc()] : [])]) {
+  D.querySelectorAll(".clock").forEach(e => { e.textContent = now; });
+  D.querySelectorAll(".slate time, .lay time").forEach(e => { const u = +e.dataset.until; e.hidden = !u; if (u) e.textContent = mmss(u - Date.now()); });
+  }
 }
+const mvDoc = () => { try { return MV.w && !MV.w.closed ? MV.w.document : null; } catch { return null; } };
 setInterval(tickClocks, 500);
 
 /* ============================== المخرج ============================== */
@@ -334,6 +363,8 @@ async function startMaster() {
   M.room = await roomFromKey(M.key);
   M.air = store.get("main", null);
   M.on = true;
+  if (innerWidth >= 960) document.querySelector("[data-tab=p-scr]").click();
+  $("m-web").hidden = !!STUDIO || innerWidth < 960 || store.get("webok", false);
   show("v-master");
   M.pvw = null; M.pip = null; if (G.assets) { const use = new Set((G.layers || []).map(l => l.a)); G.assets = Object.fromEntries(Object.entries(G.assets).filter(([k]) => use.has(k))); } AIR.g = snapG(G); AIR.duo = duoOf(); AIR.key = { ...KEY }; $("mix-ms").value = store.get("mix", "300");
   drawGfx($("pgm-gfx"), G); paintGfx();
@@ -406,13 +437,13 @@ function addMember(conn) {
       Object.assign(m, { stale: false, playing: !!d.playing, vol: +d.vol || 0, bat: d.bat, chg: !!d.chg, cam: !!d.cam, mic: !!d.mic, obs: !!d.obs, res: String(d.res || "").slice(0, 12), q: d.q, camErr: !!d.camErr, cell: !!d.cell });
       m.obsAir = typeof d.air === "boolean" ? d.air : null;
       if (d.ts) m.rtt = Date.now() - d.ts;
-      renderCams();
+      lazyCams();
     } else if (d.t === "ack") gotAck(d.id, uid);
     else if (d.t === "ok") { m.okUntil = Date.now() + 5000; lastLine(`كاميرا ${members[uid].num}: تمام`); renderCams(); setTimeout(renderCams, 5100); }
     else if (d.t === "thumb" && d.b) {
       const c = cards.get(uid), url = URL.createObjectURL(new Blob([d.b], { type: "image/jpeg" }));
       if (!c) return URL.revokeObjectURL(url);
-      const prev = c.img.src; c.img.src = url; c.img.hidden = false; if (uid === M.air || uid === M.pvw || uid === M.pip) paintMonitors();
+      const prev = c.img.src; c.img.src = url; c.img.hidden = false; if (uid === M.air || uid === M.pvw || uid === M.pip) lazyMons();
       if (prev) URL.revokeObjectURL(prev);
     }
   });
@@ -437,7 +468,7 @@ const S = { peer: null, items: new Map() };
 const isSrc = uid => typeof uid === "string" && uid.startsWith("s-");
 const avail = uid => M.live.has(uid) || S.items.has(uid);
 const label = uid => (members[uid] ? "كاميرا " + members[uid].num : S.items.has(uid) ? S.items.get(uid).name : "");
-const layOn = uid => !!AIR.g && (AIR.g.layers || []).some(l => l.type === "cam" && !l.off && l.uid === uid);
+const layOn = uid => !!AIR.g && camLays(AIR.g).some(l => l.uid === uid);
 const pipOn = uid => !!uid && M.pip === uid && !!M.air && M.air !== uid;
 function addSource(uid, name, stream, { audioOnly = false, el: view = null } = {}) {
   const old = S.items.get(uid);
@@ -501,7 +532,7 @@ async function sourceThumbs() {
       const g = srcCanvas.getContext("2d"), k = Math.min(640 / w, 360 / h);
       g.fillRect(0, 0, 640, 360); g.drawImage(v, (640 - w * k) / 2, (360 - h * k) / 2, w * k, h * k);
       const b = await new Promise(ok => srcCanvas.toBlob(ok, "image/jpeg", .7)), prev = c.img.src;
-      c.img.src = URL.createObjectURL(b); c.img.hidden = false; paintMonitors();
+      c.img.src = URL.createObjectURL(b); c.img.hidden = false; lazyMons();
       if (prev) URL.revokeObjectURL(prev);
     }
   } finally { srcBusy = false; }
@@ -738,10 +769,11 @@ function pushDuo() { AIR.duo = duoOf(); M.pip = DUO.on && DUO.uid ? DUO.uid : nu
 function pushKey() { AIR.key = { ...KEY }; if (progUp()) P.conn.send({ t: "key", k: KEY }); for (const m of M.live.values()) ping(m); }
 const dirty = () => !!AIR.g && (Object.keys(gDelta(G, AIR.g, NOW)).length > 0 || !same(duoOf(), AIR.duo || duoOf()) || !same({ ...KEY }, AIR.key || { ...KEY }));
 function pushAll() { sendGfx(true); if (!same(duoOf(), AIR.duo)) pushDuo(); if (!same({ ...KEY }, AIR.key)) pushKey(); renderCams(); }
-const pvwUid = () => M.pvw || M.air;                          // مفيش كاميرا في المعاينة؟ بنجهّز فوق اللي على الهوا
+const pvwUid = () => M.pvw || M.air;
+$("pgm-gfx").vidFor = (em, l) => camTile(() => M.air)(em, l);                          // مفيش كاميرا في المعاينة؟ بنجهّز فوق اللي على الهوا
 function paintTake() {
   const src = !!M.pvw && M.pvw !== M.air && avail(M.pvw), d = PREP && dirty();
-  $("take-cut").disabled = $("take-mix").disabled = !(src || d);
+  $("take-cut").disabled = !(src || d || TR.on); $("take-mix").disabled = !(src || d || TR.on) || !!TR.auto; $("tbar").disabled = !!TR.auto; trSync(); lazyMulti();
   $("m-mon").classList.toggle("dirty", d); $("pvw-dirty").hidden = !d; $("pvw-drop").hidden = !d;
 }
 $("m-prep").checked = PREP;
@@ -760,9 +792,9 @@ const LAYN = { img: "صورة", text: "كلام", box: "مربع لون", cam: "
 const layers = () => G.layers || (G.layers = []);
 const ED = {
   sel: null, undo: [], redo: [], drag: null,
-  state: () => JSON.stringify({ pos: G.pos || {}, layers: G.layers || [], barS: G.barS || null, on: Object.fromEntries(Object.values(BUILT).filter(b => b.on).map(b => [b.on, G[b.on]])), duo: duoOf(), key: KEY }),
+  state: () => JSON.stringify({ pos: G.pos || {}, layers: G.layers || [], barS: G.barS || null, split: G.split || null, bar: G.bar, lt: G.lt, on: Object.fromEntries(Object.values(BUILT).filter(b => b.on).map(b => [b.on, G[b.on]])), duo: duoOf(), key: KEY }),
   mark() { const s = ED.state(); if (ED.undo[ED.undo.length - 1] !== s) { ED.undo.push(s); if (ED.undo.length > 60) ED.undo.shift(); } ED.redo = []; },
-  back(from, to) { if (!from.length) return; to.push(ED.state()); const s = JSON.parse(from.pop()); G.pos = s.pos; G.layers = s.layers; G.barS = s.barS; Object.assign(G, s.on); Object.assign(DUO, s.duo); KEY = s.key; ED.sel = null; sendGfx(); sendPip(); sendKey(); }
+  back(from, to) { if (!from.length) return; to.push(ED.state()); const s = JSON.parse(from.pop()); G.pos = s.pos; G.layers = s.layers; G.barS = s.barS; G.split = s.split; G.bar = s.bar; G.lt = s.lt; Object.assign(G, s.on); Object.assign(DUO, s.duo); KEY = s.key; ED.sel = null; sendGfx(); sendPip(); sendKey(); }
 };
 const layOf = k => layers().find(l => l.id === k);
 const keysOn = () => [...(G.layers || []).filter(l => !l.off).map(l => l.id), ...(DUO.on && DUO.uid ? ["duo"] : []), ...(KEY.on ? ["key"] : []), ...Object.keys(BUILT).filter(k => { const b = BUILT[k]; return b.vis ? b.vis() : G[b.on] && (!b.has || b.has()); })];
@@ -800,7 +832,7 @@ const hit = (x, y) => keysOn().reverse().find(k => { if (layOf(k) && layOf(k).lo
 $("ed").addEventListener("pointerdown", e => {
   if (e.button || MUSIC.tryT) return;
   const [x, y] = edAt(e), grip = e.target.dataset.h, k = grip ? ED.sel : hit(x, y);
-  if (!k) return pick(null, true);
+  if (!k) { const i = splitRects(G).findLastIndex(r => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]); pick(null, true); if (i >= 0) { SP.cur = i; paintScr(true); } return; }
   e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (k !== ED.sel) pick(k);
   const r = rectOf(k); ED.drag = { k, grip, x, y, r, st: null, moved: false }; $("ed").setPointerCapture(e.pointerId);
@@ -928,6 +960,81 @@ function paintLook() {
   wear($("pvw-live"), l); $("pvw-live").style.transform = l.flip ? "scaleX(-1)" : "";
 }
 
+/* ---------- الشاشة: تقسيم، ومين في كل خانة، وإيه اللي يظهر ---------- */
+const SP = { cur: 0 }, splitNo = () => (G.split && SPLITS[G.split.lay] ? SPLITS[G.split.lay].c.length : 0);
+const inputsOn = () => [...[...S.items.values()].filter(i => !i.audioOnly).map(i => i.uid), ...Object.keys(members).filter(u => M.live.has(u))];
+const cellUid = i => (i ? (G.split.cells || [])[i] || "" : pvwUid() || "");
+function setMain(u) { M.pvw = u && u !== M.air ? u : null; }
+function setCell(i, u) { // لو المصدر موجود في خانة تانية، الاتنين يبدلوا
+  const cells = [...(G.split.cells || [])], old = cellUid(i); cells[0] = "";
+  for (let k = 0; k < splitNo(); k++) if (k !== i && u && cellUid(k) === u) { if (k) cells[k] = old; else setMain(old); }
+  if (i) cells[i] = u; else setMain(u);
+  G.split = { ...G.split, cells };
+}
+function setSplit(id) {
+  ED.mark(); const was = G.split || SP.last || {}; if (G.split) SP.last = G.split;
+  G.split = id ? { gap: .4, bg: "#0e1013", fits: [], ...was, lay: id, cells: [...(was.cells || [])] } : null; SP.cur = 0;
+  if (id) { const n = splitNo(), used = new Set(); for (let i = 0; i < n; i++) { let u = cellUid(i); if (u && (used.has(u) || !avail(u))) u = ""; if (!u) { u = inputsOn().find(x => !used.has(x) && ![...Array(n).keys()].some(k => k > i && cellUid(k) === x)) || ""; if (i) G.split.cells[i] = u; else if (u) setMain(u); } if (u) used.add(u); } const e = [...Array(n).keys()].find(i => !cellUid(i)); if (e !== undefined) SP.cur = e; }
+  sendGfx(); targetChanged();
+}
+function toCell(uid) { // دوسة على كاميرا أو مصدر بتحطه في الخانة المختارة
+  ED.mark(); setCell(SP.cur, uid);
+  const e = [...Array(splitNo()).keys()].find(i => !cellUid(i)); if (e !== undefined) SP.cur = e;
+  sendGfx();
+}
+const swOn = { bar: () => !!(G.bar && G.bar.on), lt: () => !!G.lt, tag: () => G.tagMode !== "none" };
+const spk = store.get("speaker", { n: "", t: "" });
+const SHOWS = [["bar", "الشريط الإخباري"], ["lt", "اسم المتحدث"], ["l1", "لوجو الكنيسة"], ["l3", "صورة الشفيعة"], ["l2", "صورة المناسبة"], ["occ", "اسم المناسبة"], ["clock", "الساعة"], ["tag", "علامة مباشر"]];
+function toggleShow(k, on) {
+  $("sr-msg").textContent = "";
+  if (k === "bar") { if (on && !(G.bar && (G.bar.text || G.bar.label))) { $("sr-bar").focus(); $("sr-msg").textContent = "اكتب كلام الشريط الأول."; return paintScr(true); } ED.mark(); G.bar = { ...G.bar, on }; }
+  else if (k === "lt") { if (on && !spk.n.trim()) { $("sr-n").focus(); $("sr-msg").textContent = "اكتب اسم المتحدث الأول."; return paintScr(true); } ED.mark(); G.lt = on ? { n: spk.n.trim(), t: spk.t.trim() } : null; }
+  else if (k === "tag") { G.tagMode = on ? "auto" : "none"; autoTag(); }
+  else if (BUILT[k]) { ED.mark(); G[BUILT[k].on] = on; } else { ED.mark(); layOf(k).off = !on; }
+  sendGfx();
+}
+$("sr-bar").oninput = e => { G.bar = { on: false, label: "", move: true, size: "m", ...G.bar, text: e.target.value }; sendGfx(); };
+for (const [id, k] of [["sr-n", "n"], ["sr-t", "t"]]) $(id).oninput = e => { spk[k] = e.target.value; store.set("speaker", spk); if (G.lt && spk.n.trim()) { G.lt = { n: spk.n.trim(), t: spk.t.trim() }; sendGfx(); } };
+$("sr-gap").oninput = e => { if (G.split) { G.split = { ...G.split, gap: +e.target.value }; sendGfx(); } };
+$("sr-bg").oninput = e => { if (G.split) { G.split = { ...G.split, bg: e.target.value }; sendGfx(); } };
+$("sr-more").onclick = () => document.querySelector("[data-tab=p-src]").click();
+$("sr-prev").onclick = () => $("d-prev").click(); $("sr-next").onclick = () => $("d-next").click();
+$("m-webx").onclick = () => { store.set("webok", true); $("m-web").hidden = true; };
+const layBtns = () => [["", { n: "شاشة كاملة", c: [[0, 0, 100, 100]] }], ...Object.entries(SPLITS)].map(([id, s]) => {
+    const b = el("button", "lay-b"), d = el("div"); b.setAttribute("aria-pressed", String(id === (G.split ? G.split.lay : ""))); b.onclick = () => setSplit(id);
+    d.append(...s.c.map((r, i) => { const x = el("i", "", String(i + 1)); Object.assign(x.style, { left: r[0] + "%", top: r[1] + "%", width: r[2] + "%", height: r[3] + "%" }); return x; })); b.append(d, el("span", "", s.n)); return b;
+  });
+let scrSig = "";
+function paintScr(force) {
+  const n = splitNo(), list = inputsOn(), act = document.activeElement;
+  // الخانات فوق المعاينة
+  const cells = n ? splitRects(G) : [];
+  $("ed-cells").replaceChildren(...cells.map((r, i) => { const d = el("div", i === SP.cur ? "cur" : ""), u = cellUid(i); Object.assign(d.style, { left: r[0] + "%", top: r[1] + "%", width: r[2] + "%", height: r[3] + "%" }); d.append(el("b", "", String(i + 1))); if (!u || !avail(u)) d.append(el("p", "", i === SP.cur ? "دوس على كاميرا أو مصدر من تحت" : "فاضية")); return d; }));
+  if ($("p-scr").hidden) return;
+  const lay = G.split ? G.split.lay : "", sig = JSON.stringify([lay, list.map(u => [u, srcName(u)]), [...Array(n || 1).keys()].map(i => cellUid(i)), (G.split || {}).fits, SP.cur, SHOWS.map(([k]) => [swOn[k] ? swOn[k]() : !!G[BUILT[k].on], !BUILT[k].has || !!BUILT[k].has()]), layers().map(l => [l.id, l.off, nameOf(l.id)])]);
+  if (act !== $("sr-bar")) $("sr-bar").value = (G.bar && G.bar.text) || ""; if (act !== $("sr-n")) $("sr-n").value = spk.n; if (act !== $("sr-t")) $("sr-t").value = spk.t;
+  $("sr-opt").hidden = !n; if (n) { $("sr-gap").value = G.split.gap; $("sr-bg").value = G.split.bg; }
+  $("sr-pages").hidden = !DOC.pages.length; $("sr-pn").textContent = DOC.pages.length ? `${DOC.n + 1} من ${DOC.pages.length}` : "";
+  if (sig === scrSig && !force) return; scrSig = sig;
+  $("sr-lay").replaceChildren(...layBtns());
+  $("sr-cells").replaceChildren(...[...Array(n || 1).keys()].map(i => {
+    const li = el("li", n && i === SP.cur ? "cur" : ""), b = el("button", "cn", String(i + 1)), s = el("select"), u = cellUid(i);
+    b.setAttribute("aria-label", "اختار الخانة " + (i + 1)); b.onclick = () => { SP.cur = i; paintScr(true); };
+    s.setAttribute("aria-label", "مصدر الخانة " + (i + 1)); s.append(new Option(list.length ? "اختار مصدر" : "مفيش مصادر شغالة", ""), ...[...new Set([...(u ? [u] : []), ...list])].map(x => new Option(srcName(x), x))); s.value = u;
+    s.onchange = () => { SP.cur = i; if (n) { ED.mark(); setCell(i, s.value); } else setMain(s.value); sendGfx(); targetChanged(); };
+    li.append(b, s);
+    if (n) { const f = el("select", "fit"); f.setAttribute("aria-label", "شكل الصورة في الخانة"); f.append(new Option("تلقائي", ""), new Option("املا الخانة", "cover"), new Option("الصورة كلها", "contain")); f.value = (G.split.fits || [])[i] || ""; f.onchange = () => { ED.mark(); const fits = [...(G.split.fits || [])]; fits[i] = f.value; G.split = { ...G.split, fits }; sendGfx(); }; li.append(f); }
+    return li;
+  }));
+  const rows = SHOWS.map(([k, name]) => [k, name, swOn[k] ? swOn[k]() : !!G[BUILT[k].on], !BUILT[k].has || !!BUILT[k].has()]).concat(layers().map(l => [l.id, nameOf(l.id), !l.off, true])).map(([k, name, on, has]) => {
+    const li = el("li"), l = el("label", "sw"), c = el("input"); c.type = "checkbox"; c.checked = on && has; c.disabled = !has; c.onchange = () => toggleShow(k, c.checked); l.append(c, el("span", "", name)); li.append(l);
+    if (!has) { const b = el("button", "link", k === "occ" ? "اكتبه" : "اختار صورة"); b.onclick = () => { document.querySelector("[data-tab=p-gfx]").click(); }; li.append(b); }
+    else if (on && BUILT[k] ? keysOn().includes(k) : on) { const b = el("button", "link", "ظبط المكان"); b.onclick = () => pick(k); li.append(b); }
+    return li;
+  });
+  $("sr-a").replaceChildren(rows[0]); $("sr-b").replaceChildren(rows[1]); $("sr-shows").replaceChildren(...rows.slice(2));
+}
+
 /* ---------- المشاهد: كل مشهد = كاميرا + جرافيك + ترتيب ---------- */
 let SC = [], scCur = null, scSure = 0;
 const scKey = () => "scenes:" + PROF.cur;
@@ -946,8 +1053,8 @@ function paintSc() {
     const li = el("li"), b = el("button", "sc" + (c.id === scCur ? " cur" : "") + (c.id === SCA.id ? " air" : "")); b.append(el("b", "", c.name), el("small", "", i < 8 ? "F" + (i + 1) : ""));
     b.onclick = () => openScene(c); b.ondblclick = () => openScene(c, true); b.title = "دوسة: للمعاينة. دوستين: على الهوا"; li.append(b); return li;
   }));
-  $("sc-empty").hidden = SC.length > 0; const has = SC.some(c => c.id === scCur);
-  for (const i of ["sc-upd", "sc-ren", "sc-del"]) $(i).disabled = !has;
+  $("v-master").classList.toggle("nosc", !SC.length); $("sc-empty").hidden = SC.length > 0; const has = SC.some(c => c.id === scCur);
+  for (const i of ["sc-upd", "sc-ren", "sc-del"]) $(i).hidden = !has;
 }
 const SCA = { id: null };
 $("sc-add").onclick = () => { $("sc-name").value = ""; $("sc-name").dataset.id = ""; $("h-sc").textContent = "احفظ المعاينة مشهد"; $("d-sc").showModal(); $("sc-name").focus(); };
@@ -1195,7 +1302,7 @@ function openReady() {
   if (!$("gl-title").value.trim() || $("gl-title").dataset.auto) { $("gl-title").value = [T.head, churchName()].filter(Boolean).join(" | ").slice(0, 100); $("gl-title").dataset.auto = "1"; }
   $("gl-priv").value = store.get("ytpriv", "public"); $("d-live").showModal(); paintOut();
 }
-every(700, () => { if ($("d-live").open) paintReady(); });
+every(700, () => { if ($("d-live").open) paintReady(); if (M.on && !MON.mv) paintLive(); });
 function outStatus(s) {
   if (s.error) lastLine(s.error, true);
   if (s.on === undefined && !s.saved) return;
@@ -1436,13 +1543,15 @@ function linkProgram() {
   P.since = Date.now();
   if (P.conn) P.conn.close();
   const c = P.conn = M.peer.connect(slotId(M.room, "main"), { reliable: true });
-  c.on("open", () => { if (M.air) c.send({ t: "main", uid: M.air }); if (!AIR.g) AIR.g = snapG(G); if (!AIR.duo) AIR.duo = duoOf(); if (!AIR.key) AIR.key = { ...KEY }; pushG(true); c.send(duoMsg()); c.send({ t: "mix", x: X }); c.send({ t: "key", k: AIR.key }); c.send({ t: "look", m: LOOK }); if (STUDIO) { MON.sent = undefined; c.send({ t: "mon" }); } linkSources(); renderCams(); });
+  c.on("open", () => { if (M.air) c.send({ t: "main", uid: M.air }); if (!AIR.g) AIR.g = snapG(G); if (!AIR.duo) AIR.duo = duoOf(); if (!AIR.key) AIR.key = { ...KEY }; pushG(true); c.send(duoMsg()); c.send({ t: "mix", x: X }); c.send({ t: "key", k: AIR.key }); c.send({ t: "look", m: LOOK }); MON.sent = undefined; c.send({ t: "mon" }); if (mvOpen()) c.send({ t: "monhi", on: true }); linkSources(); renderCams(); });
   c.on("data", d => { if (P.conn === c && d && d.t === "lvl") return onLevels(d.l || {});
     if (P.conn === c && d && d.t === "mon-sdp") return monOffer(d.sdp).catch(() => {});
+    if (P.conn === c && d && d.t === "stgd") return trFinish();
+    if (P.conn === c && d && d.t === "stgo") return trRun();
     if (P.conn === c && d && d.t === "fps") { ST.fps = d.f; return paintStats(); }
     if (P.conn === c && d && d.t === "slots") { MON.slots = d.m || {}; return paintLive(); }
     if (P.conn === c && d && d.t === "state") { if (!M.air && d.uid) { M.air = d.uid; store.set("main", M.air); } P.live = d.live === undefined ? null : d.live; P.obs = !!d.obs; renderCams(); } });
-  c.on("close", () => { if (P.conn === c) { P.conn = null; P.live = null; renderCams(); } });
+  c.on("close", () => { if (P.conn === c) { trStop(); P.conn = null; P.live = null; renderCams(); } });
 }
 const progUp = () => !!(P.conn && P.conn.open);
 const isAir = uid => { if (progUp()) return M.air === uid || pipOn(uid) || keyOn(uid) || layOn(uid); const m = M.live.get(uid); return m && m.obs && m.obsAir !== null ? m.obsAir : M.air === uid; };
@@ -1468,18 +1577,24 @@ function masterTick() {
 
 /* دوسة على كاميرا: تروح للمعاينة والأوامر تبقى رايحة لها. دوسة تانية: الأوامر ترجع للكل */
 function choose(uid) {
+  if (G.split && PREP) { if (!isSrc(uid)) M.sel = new Set([uid]); toCell(uid); return targetChanged(); }
   if (isSrc(uid)) { if (M.air !== uid) M.pvw = uid; return targetChanged(); }
   const again = M.sel.size === 1 && M.sel.has(uid) && (M.pvw === uid || M.air === uid);
   M.sel = new Set(again ? [] : [uid]);
   if (M.air !== uid) M.pvw = uid;
   targetChanged();
 }
-function take(mix) { // المعاينة كلها بتطلع مرة واحدة: الكاميرا والجرافيك والترتيب
+function commit(mix) { // المعاينة كلها بتطلع مرة واحدة: الكاميرا والجرافيك والترتيب
   const src = !!M.pvw && M.pvw !== M.air && avail(M.pvw);
-  if (!src && !(PREP && dirty())) return lastLine("جهّز حاجة في المعاينة الأول", true);
   if (PREP) pushAll();
-  SCA.id = scCur; if (src) goLive(M.pvw, mix, true); else lastLine("التعديل طلع على الهوا");
+  SCA.id = scCur; if (src) { goLive(M.pvw, mix, true); if (G.split) { M.pvw = null; targetChanged(); } } else lastLine("التعديل طلع على الهوا");
   paintSc(); paintTake();
+}
+function take(mix) {
+  if (TR.on) return mix ? trAuto(mix) : trFinish();
+  if (!canTake()) return lastLine("جهّز حاجة في المعاينة الأول", true);
+  if (mix && ((PREP && dirty()) || (AIR.g && AIR.g.split)) && trBegin()) return trAuto(mix);
+  commit(mix);
 }
 const softMs = () => +$("mix-ms").value;
 $("mix-kind").value = store.get("mixkind", "fade");
@@ -1498,8 +1613,8 @@ function paintMonitors() {
   paintTake(); paintLook();
   $("m-mon").classList.toggle("off", !progUp());
   $("pgm-note").hidden = progUp();
-  if (STUDIO && progUp() && MON.sent !== pvwUid()) { MON.sent = pvwUid(); P.conn.send({ t: "pvw", uid: MON.sent }); }
-  paintPvw(); paintLive();
+  if (progUp() && MON.sent !== pvwUid()) { MON.sent = pvwUid(); P.conn.send({ t: "pvw", uid: MON.sent }); }
+  paintPvw(); paintLive(); if (AIR.g && !document.body.classList.contains("real")) drawLayers($("pgm-gfx"), AIR.g);
 }
 
 /* ---------- صورة متحركة للمعاينة ولكل الكاميرات، جاية من شاشة البث نفسها ---------- */
@@ -1526,29 +1641,142 @@ function paintLive() {
     c.vid.hidden = !on;
   }
   $("pvw-live").hidden = !(up && pvwUid() && MON.slots[pvwUid()] !== undefined);
-  document.querySelectorAll("#m-mon .tl").forEach(t => { if (t.dataset.uid) tile(t, t.dataset.uid); });
+  document.querySelectorAll("#m-mon .tl").forEach(t => { if (t.dataset.uid) tile(t, t.dataset.uid); }); lazyMulti();
 }
 /* صورة كاميرا جوه مربع عند المخرج: قطعة من الصورة المجمعة */
-function tile(t, uid, w, h) {
-  if (!t.firstChild) { t.className = "tl"; const d = document.createElement("div"), v = document.createElement("video"); v.muted = v.playsInline = true; v.className = "mv"; d.append(v); t.append(d); }
-  t.dataset.uid = uid; const d = t.firstChild, v = d.firstChild, i = MON.slots[uid];
-  if (w) { const k = w / h; Object.assign(d.style, { width: k >= 1 ? "100%" : 100 / k + "%", height: k >= 1 ? 100 * k + "%" : "100%" }); }
-  if (v.srcObject !== MON.mv) { v.srcObject = MON.mv; if (MON.mv) v.play().catch(() => {}); }
-  v.hidden = !MON.mv || i === undefined; if (!v.hidden) Object.assign(v.style, { left: -(i % 4) * 100 + "%", top: -(i >> 2) * 100 + "%" });
+function tile(t, uid, w, h, fit, hq) {
+  if (!t.firstChild) { t.className = "tl"; const d = document.createElement("div"), v = document.createElement("video"), im = document.createElement("img"); v.muted = v.playsInline = true; v.className = "mv"; im.alt = ""; d.append(im, v); t.append(d); }
+  t.dataset.uid = uid; const d = t.firstChild, v = d.lastChild, i = MON.slots[uid], c = cards.get(uid), src = c && c.img.getAttribute("src"), im = d.firstChild;
+  im.hidden = !src; if (src && im.getAttribute("src") !== src) im.src = src;
+  if (w) { const k = w / h, wide = (k >= 1) !== (fit === "contain"); Object.assign(d.style, wide ? { width: "100%", height: 100 * k + "%" } : { width: 100 / k + "%", height: "100%" }); }
+  if (hq !== undefined) t.dataset.hq = hq ? "1" : "";
+  const big = t.dataset.hq && MON.mv && MON.sent === uid ? $("pvw-live").srcObject : null, st = big || MON.mv; // الخانة الأساسية بالجودة الأعلى
+  if (v.srcObject !== st) { v.srcObject = st; if (st) v.play().catch(() => {}); }
+  v.style.width = v.style.height = big ? "100%" : "";
+  v.hidden = !MON.mv || i === undefined; if (!v.hidden) Object.assign(v.style, big ? { left: 0, top: 0 } : { left: -(i % 4) * 100 + "%", top: -(i >> 2) * 100 + "%" });
 }
-const camTile = (em, l) => { let t = em.querySelector(".tl"); if (!t) { t = document.createElement("div"); em.append(t); } tile(t, l.uid, l.w, l.h); };
+const camTile = main => (em, l) => { const uid = l.uid === "@" ? main() || "" : l.uid; let t = em.querySelector(".tl"); if (!t) { t = document.createElement("div"); em.append(t); } tile(t, uid, l.w, l.h, fitOf(uid, l, DOC.ratio), l.uid === "@" && main === pvwUid); };
 let pvwKeyT = null, pvwKeyer = null; const pvwCut = document.createElement("canvas"); pvwCut.width = 320; pvwCut.height = 180;
 function paintPvw() { // المعاينة = كل اللي هيطلع: الصورة والمصدر التاني والكروما والجرافيك
   const u = pvwUid(), show = !!u && avail(u), g = $("pvw-gfx"), two = show && DUO.on && DUO.uid && DUO.uid !== u && avail(DUO.uid), R = two ? duoRects({ ...DUO, page: DOC.ratio || 0 }, u, barPct(G)) : null, put = (e, b) => Object.assign(e.style, { left: b[0] + "%", top: b[1] + "%", width: b[2] + "%", height: b[3] + "%" });
   $("pvw-note").hidden = show || !!MUSIC.tryT || keysOn().length > 0;
-  g.vidFor = camTile; if (!MUSIC.tryT) drawGfx(g, show || PREP ? { ...G, title: null, black: false } : { ...GFX0 });
+  g.vidFor = camTile(pvwUid); if (!MUSIC.tryT) drawGfx(g, show || PREP ? { ...G, title: null, black: false } : { ...GFX0 });
   put($("pvw-live"), R ? R.a : [0, 0, 100, 100]); $("pvw-live").style.objectFit = R ? R.a[4] : "contain";
   $("pvw-duo").hidden = !two; if (two) { put($("pvw-duo"), R.b); tile($("pvw-duo").firstElementChild, DUO.uid, R.b[2], R.b[3]); }
   const key = KEY.on && KEY.uid && KEY.uid !== u && avail(KEY.uid); $("pvw-key").hidden = !key;
   if (key) { put($("pvw-key"), keyBox(KEY, barPct(G)) || [0, 0, 100, 100]);
     if (!pvwKeyT) pvwKeyT = setInterval(() => { const c = cards.get(KEY.uid), i = MON.slots[KEY.uid]; if ($("pvw-key").hidden) { clearInterval(pvwKeyT); pvwKeyT = null; return; } if (!c || i === undefined || !c.vid.videoWidth) return; const x = pvwCut.getContext("2d"), W = c.vid.videoWidth / 4, H = c.vid.videoHeight / 4; x.drawImage(c.vid, i % 4 * W, (i >> 2) * H, W, H, 0, 0, 320, 180); (pvwKeyer = pvwKeyer || makeKeyer($("pvw-key")))(pvwCut, 320, 180, KEY); }, 90); }
   if (!ED.drag) paintSel();
+  paintScr();
 }
+
+/* ---------- التحويل: توزيعة المعاينة كلها بتدخل على اللايف بنعومة، بالزرار أو بشريط السحب ---------- */
+const TR = { on: false, auto: 0, sig: "", lock: false };
+function stgMsg() {
+  const g = gDelta(PREP ? G : AIR.g, P.sent || {}, ["title", "black"]);
+  return { t: "stg", uid: pvwUid() || null, g, duo: { ...(PREP ? duoOf() : AIR.duo || duoOf()), page: DOC.ratio || 0 }, key: { ...(PREP ? KEY : AIR.key || KEY) }, kind: $("mix-kind").value };
+}
+const trSig = () => { const m = stgMsg(); return JSON.stringify(m, (k, v) => (k === "assets" && v ? Object.keys(v) : v)); };
+const canTake = () => (!!M.pvw && M.pvw !== M.air && avail(M.pvw)) || (PREP && dirty());
+function trBegin() {
+  if (TR.on) return true;
+  if (!progUp() || G.title || G.black || !canTake()) return false;
+  TR.on = true; TR.sig = trSig(); P.conn.send(stgMsg()); paintTake(); return true;
+}
+function trSync() { // عدّل في المعاينة والشريط في النص؟ التعديل يدخل مع الصورة
+  if (!TR.on) return; const s = trSig(); if (s !== TR.sig) { TR.sig = s; P.conn.send(stgMsg()); }
+}
+function trBars(v, from) { for (const b of TR.bars()) if (b !== from) b.value = Math.round(v * 1000); for (const b of TR.bars()) b.style.setProperty("--p", v * 100 + "%"); }
+TR.bars = () => [$("tbar"), MV.bar].filter(Boolean);
+function trStop(cancel) {
+  clearTimeout(TR.auto); cancelAnimationFrame(TR.raf); TR.auto = 0; const was = TR.on; TR.on = false; TR.wait = false;
+  if (was && cancel && progUp()) P.conn.send({ t: "stg", off: 1 });
+  if (!TR.held) trBars(0);
+}
+function trFinish() { if (!TR.on) return; const c = P.conn; trStop(); commit(0); if (c && c.open) c.send({ t: "stg", end: 1 }); paintTake(); }
+function trDrag(v, bar) {
+  if (TR.lock || TR.auto) return;
+  if (!TR.on && !trBegin()) { TR.lock = true; bar.value = 0; return lastLine(!progUp() ? "شاشة اللايف لسه مش مفتوحة" : G.title || G.black ? "وقّف التتر أو الشاشة السودا الأول" : "جهّز حاجة في المعاينة الأول", true); }
+  trBars(v, bar);
+  if (v >= .985) { TR.lock = true; TR.held = true; return trFinish(); }
+  if (v <= .004) { TR.held = false; trStop(true); return paintTake(); }
+  P.conn.send({ t: "pos", v });
+}
+function wireBar(bar) {
+  const up = () => { TR.held = false; TR.lock = false; if (!TR.on) trBars(0); };
+  bar.oninput = () => trDrag(bar.value / 1000, bar);
+  bar.onchange = up; bar.addEventListener("pointerup", () => setTimeout(up, 30));
+}
+function trAuto(ms) { // من مكان ما الشريط واقف لحد الآخر
+  if (TR.auto) return; const from = +$("tbar").value / 1000, left = Math.max(120, ms * (1 - from));
+  P.conn.send({ t: "pos", v: 1, ms: left }); TR.auto = setTimeout(trFinish, left + 1500); TR.left = left; TR.from = from; paintTake();
+}
+function trRun() { const t0 = performance.now(), f = () => { if (!TR.auto) return; const k = Math.min(1, (performance.now() - t0) / TR.left); trBars(TR.from + (1 - TR.from) * k); if (k < 1) TR.raf = requestAnimationFrame(f); }; f(); }
+wireBar($("tbar"));
+
+/* ---------- شاشة المخرج: كل المتوصلين والمعاينة واللايف في شاشة لوحدها ---------- */
+const MV = { w: null, bar: null, live: false, sig: "" };
+const mvOpen = () => !!(MV.w && !MV.w.closed);
+$("m-multi").onclick = async () => {
+  if (mvOpen()) return MV.w.focus();
+  const w = MV.w = window.open("about:blank", "ava-multi", "popup,width=1280,height=720");
+  if (!w) return lastLine("المتصفح منع الشاشة. اسمح بالنوافذ المنبثقة للموقع ودوس تاني", true);
+  const d = w.document; d.title = "شاشة المخرج - AVA Bigol FOR Live"; d.documentElement.lang = "ar"; d.documentElement.dir = "rtl";
+  const css = d.createElement("link"); css.rel = "stylesheet"; css.href = document.querySelector("link[rel=stylesheet]").href; d.head.append(css);
+  d.body.className = "multi";
+  d.body.innerHTML = '<section class="mv-top"><figure class="mv-mon air"><div class="scr"><div class="mv-t"></div><video class="mv-real" muted playsinline hidden></video><div class="mv-g"></div></div><figcaption><b>الهوا</b><span></span></figcaption></figure><figure class="mv-mon pvw"><div class="scr"><div class="mv-t"></div><div class="mv-d" hidden><div></div></div><canvas hidden></canvas><div class="mv-g"></div><div class="mv-c"></div></div><figcaption><b>المعاينة</b><span></span></figcaption></figure></section><section class="mv-ctl"><button class="key mv-mix">طلّع على اللايف</button><button class="key mv-cut">قطع فوري</button><label class="tb"><span>المعاينة</span><input type="range" min="0" max="1000" value="0" dir="ltr" aria-label="اسحب المعاينة على اللايف"><span>اللايف</span></label><button class="key mv-one" aria-pressed="false">الدوسة تطلع لايف على طول</button><button class="key mv-prev">الصفحة السابقة</button><button class="key mv-next">الصفحة التالية</button><button class="key mv-full">ملء الشاشة</button></section><section class="mv-lay"></section><ul class="mv-src"></ul><p class="mv-no" hidden>مفيش كاميرات أو مصادر متوصلة لسه.</p>';
+  const q = s => d.querySelector(s); MV.q = q; MV.sig = ""; MV.bar = q("input[type=range]"); wireBar(MV.bar);
+  q(".mv-cut").onclick = () => take(0); q(".mv-mix").onclick = () => take(softMs());
+  q(".mv-one").onclick = () => { MV.live = !MV.live; paintMulti(); };
+  q(".mv-prev").onclick = () => $("d-prev").click(); q(".mv-next").onclick = () => $("d-next").click();
+  q(".mv-full").onclick = () => { if (STUDIO) return STUDIO.multiFull(); d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen().catch(() => {}); };
+  const [ga, gp] = d.querySelectorAll(".mv-g"); MV.ga = ga; MV.gp = gp; ga.vidFor = camTile(() => M.air); gp.vidFor = camTile(pvwUid);
+  d.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (["Space", "Enter"].includes(e.code)) { if (e.code === "Space") e.preventDefault(); } if (e.code === "F11") return; document.dispatchEvent(new KeyboardEvent("keydown", { code: e.code, key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, repeat: e.repeat, bubbles: true, cancelable: true })); });
+  d.addEventListener("keyup", e => { if (e.target.tagName !== "INPUT") document.dispatchEvent(new KeyboardEvent("keyup", { code: e.code, key: e.key, bubbles: true })); });
+  w.addEventListener("pagehide", mvShut); w.addEventListener("resize", () => { if (mvOpen()) lazyMulti(); });
+  if (progUp()) P.conn.send({ t: "monhi", on: true });
+  $("m-multi").setAttribute("aria-pressed", "true"); css.onload = lazyMulti; paintMulti();
+};
+function mvShut() { redrawGfx.delete(MV.ga); redrawGfx.delete(MV.gp); MV.w = MV.bar = null; if (progUp()) P.conn.send({ t: "monhi", on: false }); $("m-multi").setAttribute("aria-pressed", "false"); }
+window.addEventListener("pagehide", () => { if (mvOpen()) MV.w.close(); });
+function mvPick(uid) {
+  if (!MV.live) return choose(uid);
+  if (G.split && PREP) { choose(uid); return take(softMs()); }
+  goLive(uid, softMs());
+}
+function mvTile(t, uid, ...a) { if (uid) tile(t, uid, ...a); t.style.visibility = uid && avail(uid) ? "" : "hidden"; }
+function paintMulti() {
+  if (!mvOpen() || !MV.q) return; const q = MV.q, d = MV.w.document, [ta, tp] = d.querySelectorAll(".mv-mon .scr > div:first-child"), [na, np] = d.querySelectorAll(".mv-mon figcaption span"), nm = u => (u ? srcName(u) : "");
+  const real = $("m-mon").classList.contains("real") && $("pgm-live").srcObject, rv = q(".mv-real");
+  if (rv.srcObject !== (real || null)) { rv.srcObject = real || null; if (real) rv.play().catch(() => {}); } rv.hidden = !real; MV.ga.hidden = !!real;
+  mvTile(ta, M.air, 100, 100, "contain", false); if (!real && AIR.g) drawGfx(MV.ga, AIR.g);
+  const u = pvwUid();  drawGfx(MV.gp, { ...G, title: null, black: false });
+  const two = !!u && DUO.on && DUO.uid && DUO.uid !== u && avail(DUO.uid), R = two ? duoRects({ ...DUO, page: DOC.ratio || 0 }, u, barPct(G)) : null, md = q(".mv-d"), put = (e, b) => Object.assign(e.style, { left: b[0] + "%", top: b[1] + "%", width: b[2] + "%", height: b[3] + "%" });
+  { const a = R ? R.a : [0, 0, 100, 100, "contain"]; mvTile(tp, u, a[2], a[3], a[4], true); put(tp, a); } md.hidden = !two; if (two) { put(md, R.b); tile(md.firstChild, DUO.uid, R.b[2], R.b[3]); }
+  const kc = q("canvas"); kc.hidden = $("pvw-key").hidden; if (!kc.hidden) put(kc, keyBox(KEY, barPct(G)) || [0, 0, 100, 100]);
+  na.textContent = nm(M.air); np.textContent = nm(u);
+  const ok = canTake(); q(".mv-cut").disabled = !ok && !TR.on; q(".mv-mix").disabled = (!ok && !TR.on) || !!TR.auto; q(".mv-one").setAttribute("aria-pressed", String(MV.live));
+  q(".mv-prev").hidden = q(".mv-next").hidden = !DOC.pages.length;
+  const n = splitNo(), list = inputsOn(), cells = [...Array(n).keys()].map(cellUid), cols = Math.max(4, Math.ceil(Math.sqrt(list.length * 2)));
+  q(".mv-src").style.setProperty("--n", cols); q(".mv-no").hidden = list.length > 0;
+  const sig = JSON.stringify([list.map(x => [x, srcName(x), isAir(x), cells.indexOf(x)]), u, SP.cur, G.split && [G.split.lay, G.split.gap, barPct(G)], SC.map(c => [c.id, c.name]), scCur, SCA.id]);
+  if (sig !== MV.sig) {
+    MV.sig = sig;
+    q(".mv-c").replaceChildren(...(n ? splitRects(G) : []).map((r, i) => { const b = el("button", i === SP.cur ? "cur" : "", String(i + 1)); b.setAttribute("aria-label", "الخانة " + (i + 1)); put(b, r); b.onclick = () => { SP.cur = i; paintScr(true); paintMulti(); }; return b; }));
+    q(".mv-lay").replaceChildren(...layBtns(), ...SC.map(c => { const b = el("button", "key mv-sc" + (c.id === scCur ? " cur" : "") + (c.id === SCA.id ? " air" : ""), c.name); b.onclick = () => openScene(c, MV.live); return b; }));
+    const ul = q(".mv-src"), old = new Map([...ul.children].map(x => [x.dataset.uid, x]));
+    list.forEach((x, i) => {
+      let li = old.get(x); if (!li) { li = el("li"); li.dataset.uid = x; const b = el("button"), t = el("div"); b.append(t, el("b"), el("em")); b.onclick = () => mvPick(x); b.ondblclick = () => { if (!MV.live && !(G.split && PREP)) goLive(x, softMs()); }; li.append(b); }
+      old.delete(x); if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+      const c = cells.indexOf(x), inP = n ? c >= 0 : x === u; li.className = isAir(x) ? "air" : inP ? "pvw" : ""; const b = li.firstChild; b.children[1].textContent = srcName(x); b.children[2].textContent = [isAir(x) ? "على الهوا" : inP ? "في المعاينة" : "", c >= 0 ? "خانة " + (c + 1) : ""].filter(Boolean).join("، ");
+    });
+    for (const x of old.values()) x.remove();
+  }
+  for (const li of q(".mv-src").children) tile(li.firstChild.firstChild, li.dataset.uid, 100, 100, "contain", false);
+}
+const lazyMulti = lazy(paintMulti, 90);
+every(700, () => { if (mvOpen() && !$("pvw-key").hidden) lazyMulti(); });
+setInterval(() => { if (!mvOpen() || $("pvw-key").hidden) return; const k = MV.q("canvas"), s = $("pvw-key"); k.width = s.width; k.height = s.height; k.getContext("2d").drawImage(s, 0, 0); }, 100);
 
 /* كروت الكاميرات */
 function makeCard(uid) {
@@ -1563,6 +1791,7 @@ function makeCard(uid) {
   return { li, pick, img, vid, n, meta, name, st, lamp };
 }
 let srcSig = "";
+const lazyCams = lazy(() => renderCams(), 60), lazyMons = lazy(() => paintMonitors(), 200);
 function renderCams() {
   const ids = Object.keys(members).sort((a, b) => members[a].num - members[b].num);
   for (const [uid, c] of cards) if (!members[uid] && !S.items.has(uid)) { c.li.remove(); cards.delete(uid); }
@@ -1607,6 +1836,7 @@ function renderCams() {
 }
 function goLive(uid, mix = 0, full = false) {
   if (M.air === uid && progUp()) return;              // مايطفيش اللايف بدوسة غلط
+  if (TR.on) trStop(true);
   const was = M.air; if (!full && SCA.id) { SCA.id = null; paintSc(); }
   if (uid === M.pip && was) { DUO.uid = was; AIR.duo = duoOf(); pushDuo(); }   // التاني بقى الأساسي: يبدلوا مع بعض
   if (progUp()) M.pvw = was && was !== uid ? was : M.pvw === uid ? null : M.pvw; // اللي نزل من الهوا يرجع للمعاينة
@@ -1714,6 +1944,9 @@ for (const [id, key] of [["g-file", "logo"], ["g-file2", "logo2"], ["g-file3", "
 $("take-cut").onclick = () => take(0);
 $("take-mix").onclick = () => take(+$("mix-ms").value);
 $("mix-ms").onchange = e => store.set("mix", e.target.value);
+const tabBar = document.querySelector(".tabs") || document.createElement("div"), moreTabs = on => { tabBar.classList.toggle("all", on); $("m-more").setAttribute("aria-expanded", String(on)); if ($("m-more").lastElementChild) $("m-more").lastElementChild.textContent = on ? "أقل" : "أكتر"; store.set("moretabs", on); };
+$("m-more").onclick = () => moreTabs(!tabBar.classList.contains("all")); moreTabs(store.get("moretabs", false));
+document.addEventListener("pointerdown", e => { const o = $("m-opt"); if (o.open && !o.contains(e.target)) o.open = false; });
 document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => { x.setAttribute("aria-selected", String(x === b)); $(x.dataset.tab).hidden = x !== b; });
   if (M.on) { paintSrcTab(); listInputs().catch(() => {}); }
@@ -2368,13 +2601,14 @@ function startProgram(room) {
   const gfx = document.createElement("div"); box.append(gfx);
   let gNow = { ...GFX0, ...(window.studioOut ? {} : store.get("proggfx." + room, {})), title: null }, looks = store.get("proglook." + room, {});
   // مصدر فيديو جوه طبقة: نفس البث اللي واصل، من غير أي تحميل زيادة على الموبايل
-  gfx.vidFor = (em, l) => {
+  const vidIn = (em, l, mu, page) => {
     let v = em.querySelector("video"); if (!v) { v = document.createElement("video"); v.muted = v.autoplay = v.playsInline = true; em.append(v); }
-    const c = cams.get(l.uid), st = c ? c.video.srcObject : null, r = c ? +c.video.dataset.r || 0 : 0, side = r % 180 !== 0;
+    const uid = l.uid === "@" ? mu : l.uid, c = cams.get(uid), st = c ? c.video.srcObject : null, r = c ? +c.video.dataset.r || 0 : 0, side = r % 180 !== 0;
     if (v.srcObject !== st) { v.srcObject = st; if (st) v.play().catch(() => {}); }
-    Object.assign(v.style, { width: side ? l.h + "cqh" : "100%", height: side ? l.w + "cqw" : "100%", transform: `translate(-50%,-50%) rotate(${r}deg)` }); wear(v, looks[l.uid]);
+    Object.assign(v.style, { width: side ? l.h + "cqh" : "100%", height: side ? l.w + "cqw" : "100%", transform: `translate(-50%,-50%) rotate(${r}deg)`, objectFit: fitOf(uid, l, page) }); wear(v, looks[uid]);
   };
-  const layUids = () => new Set((gNow.layers || []).filter(l => l.type === "cam" && !l.off).map(l => l.uid));
+  gfx.vidFor = (em, l) => vidIn(em, l, main, duo.page);
+  const layUids = () => new Set(camLays(gNow).map(l => l.uid));
   drawGfx(gfx, gNow);
   /* صورة واحدة فيها كل الكاميرات، وصورة للمعاينة: للمخرج بس */
   let mon = null, pvw = null, frames = 0; const slots = new Map();
@@ -2394,7 +2628,7 @@ function startProgram(room) {
       const loop = () => {
         const A = mon.ca = mon.ca || mon.a.getContext("2d", { alpha: false }), B = mon.cb = mon.cb || mon.b.getContext("2d", { alpha: false }), t = performance.now();
         if ((pvw || mon.lit) && t - (mon.tb || 0) > 38) { mon.tb = t; const c = pvw && cams.get(pvw); mon.lit = !!c; B.fillStyle = "#000"; B.fillRect(0, 0, 960, 540); if (c && c.video.videoWidth) drawFit(B, c.video, 0, 0, 960, 540); }
-        if (t - (mon.ta || 0) > 95) { mon.ta = t; for (const [u, i] of slots) { const c = cams.get(u); if (!c || !c.video.videoWidth) continue; const x0 = i % 4 * 320, y0 = (i >> 2) * 180; A.fillStyle = "#000"; A.fillRect(x0, y0, 320, 180); drawFit(A, c.video, x0, y0, 320, 180); } }
+        if (t - (mon.ta || 0) > 95) { mon.ta = t; for (const [u, i] of slots) { const c = cams.get(u); if (!c || !c.video.videoWidth) continue; const W = mon.a.width / 4, H = mon.a.height / 4, x0 = i % 4 * W, y0 = (i >> 2) * H; A.fillStyle = "#000"; A.fillRect(x0, y0, W, H); drawFit(A, c.video, x0, y0, W, H); } }
         requestAnimationFrame(loop);
       };
       loop(); mon.ta1 = mon.a.captureStream(10).getVideoTracks()[0]; mon.tb1 = mon.b.captureStream(25).getVideoTracks()[0];
@@ -2432,6 +2666,49 @@ function startProgram(room) {
     }
     paint();
   };
+  /* طبقة التحويل: توزيعة المعاينة كاملة فوق اللي على الهوا، وبتظهر على قد ما المخرج يسحب */
+  let S2 = null, s2Last = null;
+  const veil2 = document.createElement("div"); veil2.className = "veil v2"; box.append(veil2);
+  const animKey = (a, root) => { const e = a.effect && a.effect.target; if (!e || !a.animationName) return ""; let p = "", x = e; while (x && x !== root) { p = (x.dataset.id || x.className.replace(/\b(on|free|bye)\b/g, "").trim() || x.tagName) + ">" + p; x = x.parentElement; } return p + a.animationName + (a.effect.pseudoElement || ""); };
+  const syncAnims = (from, to) => { const m = new Map(from.getAnimations({ subtree: true }).map(a => [animKey(a, from), a])); for (const b of to.getAnimations({ subtree: true })) { const a = m.get(animKey(b, to)); if (a && a.currentTime !== null) b.currentTime = a.currentTime; } };
+  const s2Uids = () => (S2 ? new Set([S2.uid, S2.two, S2.key.on ? S2.key.uid : null].filter(Boolean)) : new Set());
+  const s2Kill = s => { if (!s) return; cancelAnimationFrame(s.raf); redrawGfx.delete(s.gfx); for (const v of s.el.querySelectorAll("video")) v.srcObject = null; const g = s.kc.getContext("webgl"), x = g && g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); s.el.remove(); if (S2 === s) S2 = null; if (s2Last === s) s2Last = null; veil2.style.opacity = 0; };
+  const s2Pos = v => {
+    const s = S2, k = s.kind; s.v = v; veil2.style.opacity = 0; s.el.style.translate = s.el.style.scale = "";
+    if (k === "dip") { s.el.style.opacity = v >= .5 ? 1 : 0; veil2.style.opacity = v < .5 ? v * 2 : 2 - v * 2; }
+    else if (k === "slide") { s.el.style.opacity = 1; s.el.style.translate = (1 - v) * 100 + "vw 0"; }
+    else { s.el.style.opacity = v; if (k === "zoom") s.el.style.scale = 1.18 - .18 * v; }
+  };
+  const s2Build = d => {
+    if (s2Last) s2Kill(s2Last);
+    let s = S2; const fresh = !s;
+    if (fresh) {
+      const e = document.createElement("div"); e.className = "stg"; const mk = () => { const v = document.createElement("video"); v.muted = v.autoplay = v.playsInline = true; e.append(v); return v; };
+      s = S2 = { el: e, a: mk(), b: mk(), kc: document.createElement("canvas"), gfx: document.createElement("div"), v: 0, to: 0, ready: false, born: performance.now() };
+      s.kc.className = "chroma"; e.append(s.kc, s.gfx); s.keyer = makeKeyer(s.kc); e.style.opacity = 0; box.append(e);
+      s.gfx.vidFor = (em, l) => vidIn(em, l, S2 === s ? s.uid : main, s.page);
+    }
+    s.kind = d.kind; s.key = d.key || { on: false }; s.uid = d.uid; s.page = d.duo.page; const g = { ...gNow, ...d.g, title: null, black: false };
+    s.g = g; const H = barPct(g); s.two = d.duo.on && d.duo.uid && d.duo.uid !== d.uid && cams.has(d.duo.uid) ? d.duo.uid : null; const R = s.two ? duoRects(d.duo, d.uid, H) : null;
+    for (const [v, u, b] of [[s.a, s.uid, R && R.a], [s.b, s.two, R && R.b]]) {
+      const c = cams.get(u), st = c ? c.video.srcObject : null; if (v.srcObject !== st) { v.srcObject = st; if (st) v.play().catch(() => {}); }
+      const lk = looks[u] || {}; v.style.display = st ? "" : "none"; if (!c) continue; v.dataset.r = c.video.dataset.r || 0; v.dataset.f = lk.flip ? "1" : ""; v.dataset.box = b ? JSON.stringify(b) : ""; layVideo(v); wear(v, lk);
+    }
+    s.b.classList.toggle("pip", !!s.two && String(d.duo.lay)[0] === "c");
+    drawGfx(s.gfx, g); if (fresh) syncAnims(gfx, s.gfx);
+    if (fresh) { let last = 0; const f = t => {
+      if (S2 !== s && s2Last !== s) return; s.raf = requestAnimationFrame(f); const k = s.key, kv = k.on && k.uid !== s.uid && cams.get(k.uid) && cams.get(k.uid).video;
+      s.kc.hidden = !(kv && kv.videoWidth); if (!s.kc.hidden) { const kb = keyBox(k, barPct(s.g)), kj = kb ? JSON.stringify([...kb, "contain"]) : ""; if (s.kc.dataset.box !== kj) { s.kc.dataset.box = kj; layVideo(s.kc); } s.keyer(kv, kv.videoWidth, kv.videoHeight, { ...k, color: /^#[0-9a-f]{6}$/i.test(k.color) ? k.color : "#00b140" }); }
+      if (S2 !== s) return;
+      const dt = last ? Math.min(100, t - last) : 16; last = t;
+      if (!s.ready) { s.ready = [...s.el.querySelectorAll("video")].every(v => !v.srcObject || v.style.display === "none" || v.readyState >= 2) || t - s.born > 700; if (!s.ready) return; }
+      let v = s.v;
+      if (s.ms) { s.t0 = s.t0 || t; const q = Math.min(1, (t - s.t0) / s.ms); v = s.from + (1 - s.from) * (s.from ? q : q * q * (3 - 2 * q)); if (q >= 1 && !s.told) { s.told = true; if (boss && boss.open) boss.send({ t: "stgd" }); } }
+      else { v += (s.to - v) * Math.min(1, dt / 70); if (Math.abs(s.to - v) < .002) v = s.to; }
+      if (v !== s.v) { s2Pos(v); gains(); }
+    }; s.raf = requestAnimationFrame(f); }
+  };
+  const s2End = () => { const s = S2; if (!s) return; s2Pos(1); S2 = null; s2Last = s; soften(.05, 200); gains(); setTimeout(() => { if (s2Last !== s) return; syncAnims(s.gfx, gfx); setTimeout(() => { if (s2Last === s) s2Kill(s); }, 60); }, 1150); };
   // الصوت: كل مصدر على مفتاح لوحده، والكل على المفتاح الرئيسي
   const ax = new (window.AudioContext || window.webkitAudioContext)(), out = ax.createGain(), outMeter = ax.createAnalyser();
   // حد أقصى للصوت: مهما الميكسر علي، البث مايشوّشش
@@ -2490,12 +2767,13 @@ function startProgram(room) {
   const gains = () => {
     out.gain.setTargetAtTime(x.mute ? 0 : x.v / 100, ax.currentTime, .03);
     const tc = performance.now() < softTill ? softTc : .06;
+    const nx = s2Uids(), mv = S2 ? S2.v : 0; // الصوت بيتنقل مع الصورة على قد السحبة
     for (const [uid, c] of cams) if (c.au) {
-      const h = chan(x, uid), on = h.mode === "on" || (h.mode === "follow" && (uid === main || pipShown(uid) || keyShown(uid))), u = c.au;
+      const h = chan(x, uid), cur = uid === main || pipShown(uid) || keyShown(uid) ? 1 : 0, on = h.mode === "on" ? 1 : h.mode === "follow" ? (S2 ? cur * (1 - mv) + (nx.has(uid) ? mv : 0) : cur) : 0, u = c.au;
       u.late.delayTime.setTargetAtTime(Math.min(.8, h.d / 1000), ax.currentTime, .05);
       if (u.mono !== !!h.mono) { u.mono = !!h.mono; u.one.channelCount = h.mono ? 1 : 2; u.one.channelCountMode = h.mono ? "explicit" : "max"; }
       u.low.frequency.value = h.even ? 80 : 10; u.even.threshold.value = h.even ? -26 : 0; u.even.ratio.value = h.even ? 3.5 : 1; u.even.knee.value = h.even ? 12 : 0;
-      u.gain.gain.setTargetAtTime(on && !(titleOn && titleOn.music && uid !== "s-music") ? h.v / 100 : 0, ax.currentTime, tc); // موسيقى التتر لوحدها، وبعدها الصوت يرجع بهدوء
+      u.gain.gain.setTargetAtTime(on && !(titleOn && titleOn.music && uid !== "s-music") ? on * h.v / 100 : 0, ax.currentTime, tc); // موسيقى التتر لوحدها، وبعدها الصوت يرجع بهدوء
     }
   };
   const peak = an => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); let k = 0; for (const v of b) k = Math.max(k, Math.abs(v)); return +k.toFixed(3); };
@@ -2507,7 +2785,7 @@ function startProgram(room) {
   const paint = () => {
     gains();
     const sec = pip && pip !== main && cams.has(pip) ? pip : leaving && cams.has(leaving) ? leaving : null, R = main && sec && cams.get(sec).video.srcObject ? duoRects({ ...duo, uid: sec }, main, barH) : null;
-    const inLay = layUids(); if (inLay.size) for (const em of gfx.querySelectorAll(".lay[data-type=cam] em")) { const l = (gNow.layers || []).find(x => x.id === em.parentNode.dataset.id); if (l) gfx.vidFor(em, l); }
+    const inLay = layUids(); if (inLay.size) for (const em of gfx.querySelectorAll(".lay[data-type=cam] em")) { const l = camLays(gNow).find(x => x.id === em.parentNode.dataset.id); if (l) gfx.vidFor(em, l); }
     for (const [uid, c] of cams) {
       const lk = looks[uid] || {}; wear(c.video, lk); if ((c.video.dataset.f || "") !== (lk.flip ? "1" : "")) { c.video.dataset.f = lk.flip ? "1" : ""; layVideo(c.video); }
       const small = pipShown(uid), on = uid === main || small, was = c.video.dataset.pip === "1";
@@ -2541,6 +2819,9 @@ function startProgram(room) {
           if (d.t === "pvw") { pvw = d.uid || null; paint(); }
           if (d.t === "look" && d.m) { looks = d.m; store.set("proglook." + room, looks); paint(); }
           if (d.t === "main") go(d.uid || null, Math.max(0, Math.min(3000, +d.mix || 0)), d.kind);
+          if (d.t === "stg") { if (d.end) s2End(); else if (d.off) { s2Kill(S2); gains(); } else if (d.g && d.duo) s2Build(d); }
+          if (d.t === "pos" && S2) { if (d.ms) { S2.ms = Math.min(5000, +d.ms); S2.from = S2.v; S2.t0 = 0; boss.send({ t: "stgo" }); } else S2.to = Math.max(0, Math.min(1, +d.v || 0)); }
+          if (d.t === "monhi" && mon) { mon.a.width = d.on ? 1600 : 1280; mon.a.height = d.on ? 900 : 720; const sd = mon.pc.getSenders()[0], p = sd && sd.getParameters(); if (p && p.encodings[0]) { p.encodings[0].maxBitrate = d.on ? 5e6 : 25e5; sd.setParameters(p).catch(() => {}); } }
           if (d.t === "key" && d.k) setKeyer(d.k);
           if (d.t === "pip") {
             const old = pip, before = JSON.stringify([pip, duo]); pip = d.uid || null; duo = { lay: d.lay || "cl", sz: d.sz, page: d.page, box: Array.isArray(d.box) ? d.box : null };

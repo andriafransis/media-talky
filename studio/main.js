@@ -43,17 +43,31 @@ function lockDown(win) { // روابط البرنامج ماتخرجش بره، 
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(ORIGIN + "/")) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
 }
 
+let multi = null, multiFar = false;                  // شاشة المخرج
 function createDirector() {
   director = new BrowserWindow({ width: 1440, height: 860, minWidth: 980, minHeight: 600, backgroundColor: "#15171b", show: false, title: "AVA Bigol FOR Live", icon: path.join(WEB, "icons/director-512.png"),
     webPreferences: { preload: path.join(__dirname, "preload-director.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false } });
   lockDown(director);
+  director.webContents.setWindowOpenHandler(({ url, frameName }) => { // شاشة المخرج بس هي اللي بتفتح جوه البرنامج
+    if (frameName === "ava-multi" && url === "about:blank") {
+      const here = screen.getDisplayMatching(director.getBounds()), busy = viewer && screen.getDisplayMatching(viewer.getBounds()).id, d = screen.getAllDisplays().find(x => x.id !== here.id && x.id !== busy);
+      multiFar = !!d; const b = (d || here).workArea, k = d ? 1 : .85;
+      return { action: "allow", overrideBrowserWindowOptions: { x: Math.round(b.x + b.width * (1 - k) / 2), y: Math.round(b.y + b.height * (1 - k) / 2), width: Math.round(b.width * k), height: Math.round(b.height * k), minWidth: 900, minHeight: 560, parent: undefined, autoHideMenuBar: true, backgroundColor: "#14161a", title: "شاشة المخرج", icon: path.join(WEB, "icons/director-512.png"), webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false } } };
+    }
+    if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: "deny" };
+  });
+  director.webContents.on("did-create-window", w => {
+    multi = w; if (multiFar) w.maximize(); w.webContents.setWindowOpenHandler(() => ({ action: "deny" })); w.webContents.on("will-navigate", e => e.preventDefault());
+    w.webContents.on("before-input-event", (e, i) => { if (i.type === "keyDown" && i.key === "F11") { e.preventDefault(); w.setFullScreen(!w.isFullScreen()); } if (i.type === "keyDown" && i.key === "Escape" && w.isFullScreen()) w.setFullScreen(false); });
+    w.on("closed", () => { if (multi === w) multi = null; });
+  });
   director.once("ready-to-show", () => { director.maximize(); director.show(); });
   director.on("close", e => {
     if (!out) return;
     const r = dialog.showMessageBoxSync(director, { type: "warning", buttons: ["كمّل البث", "وقّف البث واقفل"], defaultId: 0, cancelId: 0, title: "البث شغال", message: "البث أو التسجيل لسه شغال. تقفل البرنامج؟" });
     if (r === 0) e.preventDefault();
   });
-  director.on("closed", () => { director = null; if (viewer) viewer.destroy(); stopOut().then(() => { YT.end(); return Promise.race([YT.flush(), new Promise(r => setTimeout(r, 6000))]); }).catch(() => {}).finally(() => app.quit()); });
+  director.on("closed", () => { director = null; if (viewer) viewer.destroy(); if (multi) multi.destroy(); stopOut().then(() => { YT.end(); return Promise.race([YT.flush(), new Promise(r => setTimeout(r, 6000))]); }).catch(() => {}).finally(() => app.quit()); });
   director.loadURL(ORIGIN + "/director/");
 }
 
@@ -291,6 +305,7 @@ function wire() {
   ipcMain.handle("keys", safe(fromDirector, () => ({ yt: !!getKey("yt") || YT.info().linked, fb: !!getKey("fb"), x: !!getKey("x"), key: !!getKey("yt"), acc: YT.info() })));
   ipcMain.handle("set-key", safe(fromDirector, (n, v) => setKey(n, v)));
   ipcMain.handle("start", safe(fromDirector, o => goLiveOut({ title: o.title, privacy: o.privacy, yt: !!o.yt, fb: !!o.fb, x: !!o.x, record: !!o.record, quality: String(o.quality) })));
+  ipcMain.handle("multi-full", safe(fromDirector, () => { if (multi) multi.setFullScreen(!multi.isFullScreen()); }));
   ipcMain.handle("displays", safe(fromDirector, displays));
   ipcMain.handle("project", safe(fromDirector, id => project(String(id))));
   ipcMain.handle("stop", safe(fromDirector, () => endLiveOut()));
