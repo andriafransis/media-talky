@@ -148,7 +148,7 @@ input[type=range] { width: 100%; height: 2.5rem; margin: 0; accent-color: var(--
 
 @media (orientation: landscape) { .cam #l-cue { bottom: 4.9rem; font-size: 1.9rem; padding: .35rem 1.2rem; } }
 
-/* صفحة OBS */
+/* صفحة البث */
 body.obs { background: transparent; overflow: hidden; }
 #v-obs { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; }
 #obs-hint { position: fixed; inset: auto 1rem 1rem; text-align: center; text-shadow: 0 0 4px #000; }
@@ -244,7 +244,7 @@ input[type=color] { width: 3.4rem !important; padding: .25rem !important; }
   #ptt { min-height: 4.4rem; } .console footer { padding-top: 0; }
 }
 
-/* الجرافيك نفسه، بمقاسات نسبية عشان يطلع واحد في OBS وعند المخرج */
+/* الجرافيك نفسه، بمقاسات نسبية عشان يطلع واحد على البث وعند المخرج */
 .gfx { position: absolute; inset: 0; z-index: 5; overflow: hidden; container-type: size; pointer-events: none; }
 .gfx .logo { position: absolute; width: auto; height: auto; max-width: 13cqw; max-height: 13cqh; opacity: 0; transition: opacity .4s; }
 .gfx .logo.on { opacity: 1; }
@@ -595,3 +595,12 @@ div.tabs:not(.all) button.adv:not([aria-selected=true]) { display: none !importa
 @media (min-width: 110rem) and (min-height: 55rem) { .console .stage { grid-template-columns: repeat(2, minmax(0, calc(43vh * 16 / 9))); } .console .bank { grid-template-columns: repeat(auto-fill, 17rem); } }
 /* شاشة المخرج بنفس الشكل */
 body.multi { background: #111316; padding: .9rem 1rem; gap: .7rem; } .multi .key { border-radius: 6px; background: #262b32; border: 1px solid #343a44; color: #f3f5f8; box-shadow: none; } .multi .mv-mon figcaption { background: none; color: #f3f5f8; justify-content: center; } .multi .mv-mon figcaption b { color: #fff; background: var(--c); padding: 0 .7rem; border-radius: 4px; } .multi .mv-mon.pvw figcaption b { color: #04150c; } .multi .mv-mon .scr { border-radius: 6px; } .multi .mv-cut:enabled { background: #262b32 !important; border-color: var(--air); color: #fff !important; } .multi .mv-mix:enabled { background: var(--air) !important; color: #fff !important; } .multi .key:disabled { opacity: .5; } .multi .mv-src button { border-radius: 6px; } .multi .mv-one[aria-pressed=true] { background: #ffcf70 !important; color: #201400 !important; } .multi .lay-b { background: #1a1d22; border-color: transparent; } .multi .lay-b[aria-pressed=true] { background: #1b4561; border-color: #38b6ff; }
+
+/* شاشات البداية */
+body:has(#v-home:not([hidden])), body:has(#v-mstart:not([hidden])) { background: #111316; }
+#v-home h1, #v-mstart h1 { white-space: nowrap; font-size: min(2.6rem, 9.5vw); font-weight: 300; text-align: center; margin: 0; line-height: 1.15; } #v-home h1 b, #v-mstart h1 b { font-weight: 700; }
+#v-home .lead, #v-mstart .lead { text-align: center; font-size: 1.1rem; color: var(--soft); margin: .4rem 0 1.6rem; } #v-mstart .soft { text-align: center; font-size: .9rem; margin-top: .9rem; }
+#v-mstart #m-start { background: var(--air); color: #fff; border-radius: 8px; box-shadow: none; min-height: 3.8rem; font-size: 1.15rem; font-weight: 700; } #v-mstart #m-start:hover { background: #bd2821; }
+#v-home .app-link { background: #1a1d22; border: 1px solid #343a44; border-radius: 10px; box-shadow: none; } #v-home .app-link:hover { background: #262b32; }
+.by { text-align: center; color: #97a2b0; font-size: .82rem; margin-top: 2.2rem; }
+@media (min-width: 60rem) and (max-width: 109.99rem) { .console:has(#m-web:not([hidden])) .stage { grid-template-columns: repeat(2, minmax(0, calc(31vh * 16 / 9))); } }

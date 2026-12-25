@@ -289,7 +289,7 @@ async function stopOut() {
   if (out === o) out = null;
   status({ on: false, rec: "off", saved: file });
 }
-/* عداد الأداء: زي Stats في OBS */
+/* عداد الأداء */
 let cpuWas = null;
 setInterval(async () => {
   if (!director || director.isDestroyed()) return;

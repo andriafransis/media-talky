@@ -1,9 +1,9 @@
 "use strict";
 /* AVA Bigol FOR Live
-   M = المخرج (كلام وأوامر)   L = المصور (استقبال الأوامر)   V = كاميرا المصور لـ OBS   O = صفحة OBS
-   الصورة والصوت بيمشوا مباشرة بين الأجهزة. الصورة لـ OBS على اتصال منفصل عن المخرج، فلو شاشة المخرج قفلت الصورة ماتتأثرش. */
+   M = المخرج (كلام وأوامر)   L = المصور (استقبال الأوامر)   V = كاميرا المصور للبث   O = صفحة البث
+   الصورة والصوت بيمشوا مباشرة بين الأجهزة. الصورة للبث على اتصال منفصل عن المخرج، فلو شاشة المخرج قفلت الصورة ماتتأثرش. */
 
-// 3 صفحات بتشتغل بنفس الملف: director/ للمخرج، camera/ للمصور، والصفحة الرئيسية لـ OBS.
+// 3 صفحات بتشتغل بنفس الملف: director/ للمخرج، camera/ للمصور، والصفحة الرئيسية لشاشة البث.
 // كل صفحة فيها شاشاتها بس، واللي مش موجود بيترد بداله عنصر فاضي.
 const APP = document.body.dataset.app || "home";
 const ROOT = new URL(document.body.dataset.root || "./", location.href.split(/[?#]/)[0]).href;
@@ -72,7 +72,7 @@ function tone(ctx, out, notes, vol = .22) {
 }
 
 /* ---------- سيرفر الريلاي: للكاميرات اللي على 4G أو شبكة تانية ----------
-   بياناته متخزنة عند المخرج وبتتبعت جوه لينكات الدعوة و OBS، مش مكتوبة في الـ Repository. */
+   بياناته متخزنة عند المخرج وبتتبعت جوه لينكات الدعوة والبث، مش مكتوبة في الـ Repository. */
 let relay = store.get("relay", null);
 function parseRelay(text) { // يقبل نص iceServers زي ما بيتنسخ من موقع الخدمة
   const urls = [...new Set(text.match(/turns?:[\w.-]+(?::\d+)?(?:\?transport=\w+)?/g) || [])].filter(u => !/:53(\?|$)/.test(u)).slice(0, 4);
@@ -144,7 +144,7 @@ function makeKeyer(kc) {
   };
 }
 
-/* ---------- الجرافيك: نفس الرسم على OBS وعلى شاشة الهوا عند المخرج ---------- */
+/* ---------- الجرافيك: نفس الرسم على البث وعلى شاشة الهوا عند المخرج ---------- */
 const GFX0 = { color: "#ffb833", lt: null, logo: "", logoOn: false, logo2: "", logo2On: false, logo3: "", logo3On: false, occ: "", occOn: false, logoSize: 14, fx: "flip", fx2: "float", fxSpeed: "m", pos: null, barS: null, layers: null, assets: null, split: null, title: null, card: null, black: false, bar: null, clock: false, tagMode: "none", tag: "" };
 const FX = ["none", "flip", "float", "shine", "pulse", "swing", "all"]; // حركة اللوجوهات
 function drawGfx(box, g) {
@@ -290,7 +290,7 @@ setInterval(tickClocks, 500);
 const DEFAULT_CUES = ["استعد", "ثبّت الكادر", "كمّل كده", "زووم إن", "زووم أوت", "ظبّط الفوكس",
   "يمين شوية", "شمال شوية", "ارفع شوية", "نزّل شوية", "كادر واسع", "كادر قريب"].map((text, i) => ({ id: "c" + i, text }));
 const M = { on: false, key: "", room: "", peer: null, stream: null, ctx: null, src: null, gate: null, meter: null, talking: false, lock: false, live: new Map(), sel: new Set(), air: null, waits: new Map() };
-const P = { conn: null, since: 0, live: null };             // شاشة المين في OBS
+const P = { conn: null, since: 0, live: null };             // شاشة البث
 let G = { ...GFX0, ...store.get("gfx", {}), title: null };                 // الجرافيك اللي على الهوا
 let people = store.get("people", []), slates = store.get("slates", [{ text: "هنبدأ بعد قليل", min: 5 }, { text: "راجعين حالاً", min: 0 }, { text: "شكراً للمشاهدة", min: 0 }]);
 let members = store.get("members", {});                                 // uid -> {name, num, muted, byMaster}
@@ -645,7 +645,7 @@ async function findCaps(ask) {
     if (ask && !d.length) $("c-msg").textContent = "مفيش كارت كابتشر أو كاميرا ظاهرين. اتأكد إن الـ USB متوصل، وإن الويندوز شايفه.";
     return d;
   } catch (e) {
-    if (ask) $("c-msg").textContent = e.name === "NotAllowedError" ? "اسمح بالكاميرا من علامة القفل جنب اللينك." : e.name === "NotFoundError" ? "مفيش كارت كابتشر أو كاميرا متوصلين." : "الكارت مشغول. شيله من OBS أو أي برنامج تاني وجرّب.";
+    if (ask) $("c-msg").textContent = e.name === "NotAllowedError" ? "اسمح بالكاميرا من علامة القفل جنب اللينك." : e.name === "NotFoundError" ? "مفيش كارت كابتشر أو كاميرا متوصلين." : "الكارت مشغول. شيله من أي برنامج تاني وجرّب.";
     return [];
   }
 }
@@ -673,7 +673,7 @@ async function startCap(x, quiet) {
     addSource(uid, c.name || "كاميرا سلك " + c.n, st); S.items.get(uid).title = c.name || x.label.replace(/\s*\(.*\)$/, "").slice(0, 24);
     t.onended = () => { removeSource(uid); paintCaps(); lastLine("كاميرا السلك اتفصلت، راجع كابل الـ USB", true); };
     c.on = true; store.set("caps", caps); $("c-msg").textContent = "";
-  } catch { if (!quiet) $("c-msg").textContent = "الكارت مافتحش. لو شغال في OBS أو برنامج تاني، شيله من هناك الأول."; }
+  } catch { if (!quiet) $("c-msg").textContent = "الكارت مافتحش. لو شغال في برنامج تاني، اقفله هناك الأول."; }
   paintCaps();
 }
 function stopCap(id) { removeSource(capUid(id)); caps[id].on = false; store.set("caps", caps); paintCaps(); }
@@ -1097,7 +1097,7 @@ let big = null;
 $("m-full").onclick = async () => {
   if (STUDIO) { await listScreens(); const on = await STUDIO.project($("m-screen").value).catch(() => false); $("m-full").textContent = on ? "صغّر اللايف" : "كبّر اللايف"; return; }
   if (big && !big.closed) { big.close(); big = null; $("m-full").textContent = "كبّر اللايف"; return; }
-  if (progUp()) return lastLine(P.obs ? "اللايف مفتوح في OBS. كليك يمين على صورته ← Fullscreen Projector" : "شاشة اللايف مفتوحة خلاص في نافذة تانية", true);
+  if (progUp()) return lastLine("شاشة اللايف مفتوحة خلاص في نافذة تانية", true);
   if (!screensInfo && window.getScreenDetails && screen.isExtended) { try { screensInfo = await window.getScreenDetails(); screensInfo.onscreenschange = listScreens; } catch { /* مارضيش */ } }
   await listScreens();
   const t = screensInfo && screensInfo.screens[+$("m-screen").value], pos = t ? `left=${t.availLeft},top=${t.availTop},width=${t.availWidth},height=${t.availHeight},fullscreen` : "width=1280,height=720";
@@ -1253,7 +1253,7 @@ $("pr-in").onchange = async e => {
 };
 const loadDoc = () => idb(s => s.get("doc:" + PROF.cur)).then(f => f && f.length && openDoc(f, true)).catch(() => {});
 
-/* ---------- برنامج الويندوز: البث والتسجيل من غير OBS ---------- */
+/* ---------- برنامج الويندوز: البث والتسجيل ---------- */
 const DN = { yt: "يوتيوب", fb: "فيسبوك", x: "سيرفر تاني" };
 let outUp = false, outOn = false, outBusy = false, sure = 0, outOpt = { yt: true, fb: false, x: false, mode: "both", quality: "1080", ...store.get("out", {}) };
 function studioProgram() { if (STUDIO && P.conn) { P.conn.close(); P.conn = null; P.live = null; P.since = 0; MON.mv = null; } if (STUDIO) STUDIO.openProgram("#obs=" + M.room + "&cam=main" + packRelay(), outOpt.quality).catch(() => lastLine("شاشة البث مافتحتش. اقفل البرنامج وافتحه تاني", true)); }
@@ -1332,7 +1332,7 @@ if (STUDIO) {
   STUDIO.onStats(v => { ST.cpu = v.cpu; ST.free = v.free; paintStats(); });
   document.body.classList.add("studio");
   document.querySelectorAll("[data-studio]").forEach(e => { e.hidden = false; });
-  document.querySelectorAll("[data-obs]").forEach(e => { e.hidden = true; });
+  document.querySelectorAll("[data-web]").forEach(e => { e.hidden = true; });
   STUDIO.onStatus(outStatus);
   STUDIO.onProjector(on => { $("m-full").textContent = on ? "صغّر اللايف" : "كبّر اللايف"; });
   STUDIO.onDisplays(() => listScreens()); listScreens();
@@ -1806,7 +1806,7 @@ function renderCams() {
       else if (s.muted) { st = "مكتوم"; warn = true; }
       else if (!m.playing) { st = "مش سامع"; warn = true; }
       else if (m.camErr) { st = "الكاميرا واقفة"; warn = true; }
-      else if (m.cam && !m.obs) st = STUDIO ? "بيوصل للبث…" : "مش على OBS";
+      else if (m.cam && !m.obs) st = STUDIO ? "بيوصل للبث…" : "شاشة اللايف مقفولة";
       else st = "سامعك";
       if (m.okUntil > Date.now()) { st = "تمام"; c.li.dataset.ok = "1"; } else delete c.li.dataset.ok;
     }
@@ -1823,7 +1823,7 @@ function renderCams() {
       for (let k = 0; k < 3; k++) bars.append(el("u", k < lvl ? "f" : ""));
       c.meta.append(bars);
     }
-    const auto = !progUp() && !!m && m.obs && m.obsAir !== null;   // OBS بيقولنا لوحده
+    const auto = !progUp() && !!m && m.obs && m.obsAir !== null;   // شاشة البث بتقولنا لوحدها
     c.lamp.disabled = auto || !m;
     c.lamp.textContent = air ? "على الهوا" : auto ? "مش على الهوا" : "حوّلها لايف";
   });
@@ -1841,7 +1841,7 @@ function goLive(uid, mix = 0, full = false) {
   if (uid === M.pip && was) { DUO.uid = was; AIR.duo = duoOf(); pushDuo(); }   // التاني بقى الأساسي: يبدلوا مع بعض
   if (progUp()) M.pvw = was && was !== uid ? was : M.pvw === uid ? null : M.pvw; // اللي نزل من الهوا يرجع للمعاينة
   setAir(M.air === uid ? null : uid, mix);
-  lastLine(progUp() ? `${label(uid)} على الهوا` : STUDIO ? "شاشة البث لسه بتفتح…" : "شاشة المين مش مفتوحة في OBS. خد اللينك من زرار OBS", !progUp());
+  lastLine(progUp() ? `${label(uid)} على الهوا` : STUDIO ? "شاشة البث لسه بتفتح…" : "شاشة اللايف مقفولة. افتحها من خيارات ← كبّر اللايف", !progUp());
 }
 function setAir(uid, mix = 0) {
   M.air = uid; store.set("main", uid); autoTag();
@@ -1956,12 +1956,12 @@ function paintClock() {
   if (!M.on) return;
   const live = typeof P.live === "number" && P.live > 0, c = $("m-live");
   c.hidden = !progUp(); c.classList.toggle("on", live);
-  c.textContent = live ? "لايف " + mmss(Date.now() - P.live) : STUDIO ? "مش على اللايف" : P.live === 0 ? "OBS لسه مابدأش البث" : P.obs ? "OBS متصل" : "شاشة اللايف مفتوحة";
+  c.textContent = live ? "لايف " + mmss(Date.now() - P.live) : STUDIO ? "مش على اللايف" : "شاشة اللايف مفتوحة";
 }
 setInterval(paintClock, 1000);
 
 const ST = { fps: null, cpu: null, free: null };
-function paintStats() { // زي Stats في OBS
+function paintStats() { // عداد الأداء
   const bit = (t, bad) => el("li", bad ? "bad" : "", t);
   $("m-stats").replaceChildren(...(ST.fps === null ? [] : [bit(ST.fps + " fps", ST.fps < 22)]), ...(ST.cpu === null ? [] : [bit("المعالج " + ST.cpu + "%", ST.cpu > 85)]), ...(ST.free === null ? [] : [bit("فاضي " + ST.free + " جيجا", ST.free < 8)]));
 }
@@ -2134,7 +2134,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keyup", e => { if (e.code === "Space" && M.on && !typing()) { e.preventDefault(); release(); } });
 
-/* الدعوة و OBS والإعدادات */
+/* الدعوة والإعدادات */
 const baseUrl = () => location.href.split(/[?#]/)[0];
 const inviteUrl = () => SITE + "camera/#r=" + M.room + packRelay();
 async function copy(text, btn) {
@@ -2153,19 +2153,6 @@ $("i-share").onclick = async () => {
   const url = inviteUrl();
   if (!navigator.share) return copy(url, $("i-share"));
   try { await navigator.share({ title: "AVA Bigol FOR Live", text: "افتح اللينك ودوس «شغّل الكاميرا»", url }); } catch { /* قفل المشاركة */ }
-};
-$("obs-main").onclick = () => copy(`${SITE}#obs=${M.room}&cam=main${packRelay()}`, $("obs-main"));
-$("m-obs").onclick = () => {
-  const by = {}; for (const u in members) by[members[u].num] = u;
-  const nums = [...new Set([1, 2, 3, 4, ...Object.keys(by).map(Number)])].sort((a, b) => a - b);
-  $("obs-list").replaceChildren(...nums.map(n => {
-    const m = by[n] && M.live.get(by[n]), li = el("li"), b = el("button", "key", "انسخ اللينك");
-    b.onclick = () => copy(`${SITE}#obs=${M.room}&cam=${n}${packRelay()}`, b);
-    li.append(el("b", "", n), el("span", m && m.obs ? "ok" : "", m && m.obs ? "شغالة على OBS " + (m.res || "") : (by[n] && members[by[n]].name) || ""), b);
-    return li;
-  }));
-  $("obs-main-st").textContent = progUp() ? "مفتوحة في OBS" : "لسه مش مفتوحة في OBS"; $("obs-main-st").className = progUp() ? "ok" : "";
-  $("d-obs").showModal();
 };
 $("m-settings").onclick = async () => {
   $("s-beep").checked = store.get("beep", true); $("s-key").value = M.key; $("s-relaymsg").textContent = relay ? "الريلاي شغال." : ""; $("s-relay").value = ""; $("s-err").textContent = "";
@@ -2187,7 +2174,7 @@ $("s-relaysave").onclick = () => {
   if (text && !next) { $("s-relaymsg").textContent = "النص ناقص. لازم يكون فيه turn: و username و credential."; return; }
   relay = next; store.set("relay", relay);
   stopTalk(); M.live.forEach(dropMember); P.conn = null; connectMaster(); studioProgram(); renderCams();
-  $("s-relaymsg").textContent = relay ? "اتحفظ. ابعت لينك «ضيف مصور» من جديد، وغيّر لينك المين في OBS." : "اتشال الريلاي.";
+  $("s-relaymsg").textContent = relay ? "اتحفظ. ابعت لينك «ضيف مصور» من جديد، واقفل شاشة اللايف وافتحها." : "اتشال الريلاي.";
 };
 $("s-exit").onclick = () => {
   for (const m of M.live.values()) send(m, { t: "end" });
@@ -2198,7 +2185,7 @@ $("s-exit").onclick = () => {
 /* ============================== المصور ============================== */
 const L = { nxt: false, mon: false, cueId: "", miss: 0, on: false, room: "", uid: "", num: 0, cam: false, peer: null, conn: null, call: null, ctx: null, talking: false, air: false, ended: false, paused: false, seen: 0, since: 0, downAt: 0, alarms: 0, wasUp: false, vol: 100 };
 const V = { why: "", peer: null, stream: null, facing: "environment", since: 0, err: false, opening: false };
-// main = شاشة المين اللي المخرج بيبدّل عليها، cam = لينك الكاميرا دي لوحدها في OBS (اختياري)
+// main = شاشة المين اللي المخرج بيبدّل عليها، cam = كاميرا لوحدها (اختياري)
 const mkLink = key => ({ key, conn: null, call: null, since: 0, badAt: 0, air: null, busy: false, res: "" });
 const LINKS = [mkLink("main"), mkLink("cam")];
 const onCell = () => !!navigator.connection && navigator.connection.type === "cellular";
@@ -2336,8 +2323,8 @@ function paintShooter() {
   else if (air) { a = "على الهوا"; b = up ? "" : "اتصال المخرج قاطع"; }
   else if (!up) [a, b] = whyDown();
   else if (L.nxt) { a = "إنت اللي بعده"; b = "ثبّت الكادر"; }
-  else if (L.cam && pagePortrait() && !(R.phys % 180) && !(R.manual % 180)) b = "لف الموبايل بالعرض عشان الصورة تملى OBS";
-  else if (L.cam) b = obsUp() ? "واصل على OBS " + linkRes() : "المخرج شايفك، ومستني OBS يفتح";
+  else if (L.cam && pagePortrait() && !(R.phys % 180) && !(R.manual % 180)) b = "لف الموبايل بالعرض عشان الصورة تملى الشاشة";
+  else if (L.cam) b = obsUp() ? "صورتك واصلة للبث " + linkRes() : "المخرج شايفك، ومستني شاشة البث تفتح";
   $("l-wide").hidden = !(L.cam && pagePortrait());
   $("l-num").textContent = L.num || ""; $("l-state").textContent = a; $("l-sub").textContent = b;
   $("l-resume").hidden = !(L.paused || (up && !audioOk()));
@@ -2409,7 +2396,7 @@ async function changeCamera(o) {
   for (const k of LINKS) {
     const senders = k.call && k.call.peerConnection ? k.call.peerConnection.getSenders() : [], vs = senders.find(s => s.track && s.track.kind === "video");
     if (o.mic || !vs) { dialLink(k); continue; }
-    try { // تبديل من غير ما الصورة تقطع على OBS
+    try { // تبديل من غير ما الصورة تقطع على البث
       await vs.replaceTrack(V.stream.getVideoTracks()[0]);
       const as = senders.find(s => s.track && s.track.kind === "audio"); if (as) await as.replaceTrack(V.stream.getAudioTracks()[0] || null);
       tuneSender(vs);
@@ -2485,7 +2472,7 @@ async function videoTick() {
     if (k.badAt ? now - k.badAt > 4000 : now - k.since > 6000) dialLink(k);
   }
 }
-/* الموبايل نايم والشاشة واقفة (دوران الشاشة مقفول): نعرف من الحساس ونعدل الصورة عند المخرج و OBS */
+/* الموبايل نايم والشاشة واقفة (دوران الشاشة مقفول): نعرف من الحساس ونعدل الصورة عند المخرج والبث */
 const R = { phys: 0, want: 0, since: 0, manual: 0, sent: 0 };
 const pagePortrait = () => innerHeight > innerWidth;
 function rotNow() {
@@ -2542,13 +2529,13 @@ $("l-tools").onclick = () => { $("l-quality").value = quality(); $("l-mic").chec
 $("l-quality").onchange = e => changeCamera({ quality: e.target.value });
 $("l-mic").onchange = e => { store.set("phoneMic", e.target.checked); changeCamera({ mic: true }); };
 
-/* ============================== صفحة OBS ============================== */
+/* ============================== صفحة البث ============================== */
 const O = { peer: null, conn: null, call: null, uid: "", air: null, badAt: 0 };
 function startObs(room, n) {
   document.body.classList.add("obs");
   show("v-obs");
   const video = $("v-obs"), inObs = !!window.obsstudio;
-  const hint = t => { $("obs-hint").textContent = t; $("obs-hint").hidden = inObs || !t; }; // جوه OBS مايظهرش أي كلام على الهوا
+  const hint = t => { $("obs-hint").textContent = t; $("obs-hint").hidden = inObs || !t; }; // وقت البث مايظهرش أي كلام على الهوا
   const clear = () => { const c = O.conn, k = O.call; O.conn = O.call = null; O.uid = ""; O.badAt = 0; video.srcObject = null; hint(`كاميرا ${n}: مستني الموبايل`); if (k) k.close(); if (c) c.close(); };
   const tell = () => { if (O.conn && O.conn.open) O.conn.send({ t: "air", on: O.air }); };
   window.addEventListener("obsSourceActiveChanged", e => { O.air = !!(e.detail && e.detail.active); tell(); });
@@ -2641,7 +2628,7 @@ function startProgram(room) {
   const count = () => { frames++; requestAnimationFrame(count); }; count();
   every(2000, () => { if (boss && boss.open) boss.send({ t: "fps", f: Math.min(60, Math.round(frames / 2)) }); frames = 0; });
   const report = () => { if (boss && boss.open) boss.send({ t: "state", uid: main, live, obs: !!window.obsstudio }); };
-  // OBS بيقول بدأ البث إمتى، والعداد عند المخرج يمشي عليه
+  // مصدر خارجي بيقول بدأ البث إمتى، والعداد عند المخرج يمشي عليه
   window.addEventListener("obsStreamingStarted", () => { live = Date.now(); store.set("since." + room, live); report(); });
   window.addEventListener("obsStreamingStopped", () => { live = 0; store.set("since." + room, 0); report(); });
   if (window.obsstudio && window.obsstudio.getStatus) try { window.obsstudio.getStatus(st => { if (st) { live = st.streaming ? store.get("since." + room, 0) || Date.now() : 0; report(); } }); } catch { /* نسخة قديمة */ }

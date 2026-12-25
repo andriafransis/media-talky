@@ -52,12 +52,13 @@
 </svg>
 
 <main id="v-mstart" class="view gate" hidden>
-  <div class="mark" aria-hidden="true"><i class="talk"><svg><use href="#i-mic"/></svg></i></div>
-  <h1>غرفة التحكم</h1>
-  <p class="soft">اسمح بالميكروفون. محدش هيسمعك غير وإنت دايس على زرار الكلام. من غير مايك تقدر تشوف الكاميرات وتبعت الأوامر.</p>
+  <h1 dir="ltr"><b>AVA Bigol</b> FOR Live</h1>
+  <p class="lead">كاميراتك وعروضك وصوتك والبث، من شاشة واحدة.</p>
   <button class="key main" id="m-start">افتح غرفة التحكم</button>
+  <p class="soft">هيطلب إذن الميكروفون عشان تكلم المصورين. محدش بيسمعك غير وإنت دايس على زرار الكلام.</p>
   <p class="err" id="m-err" role="alert"></p>
   <button class="link" data-install hidden>نزّل البرنامج على الجهاز</button>
+  <p class="by">تصميم وتطوير: اندريا فرنسيس</p>
 </main>
 <main id="v-master" class="view console" hidden>
   <header>
@@ -68,13 +69,12 @@
     <p id="m-live" role="timer" hidden></p>
     <button class="key ico" id="m-rec" data-studio aria-pressed="false" title="سجّل على الجهاز (F9)" hidden><i class="dot"></i><span id="m-rect">سجّل</span></button>
     <button class="key" id="m-golive" data-studio hidden>ابدأ اللايف</button>
-    <button class="key" id="m-obs" data-obs>OBS</button>
     <button class="key ico" id="m-invite"><svg><use href="#i-user-plus"/></svg>ضيف مصور</button>
     <button class="key only" id="m-settings" aria-label="إعدادات"><svg><use href="#i-settings"/></svg></button>
   </header>
 
   <section id="m-mon" class="stage" aria-label="المعاينة والهوا">
-    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><video id="pgm-live" muted playsinline hidden></video><div id="pgm-gfx"></div><p id="pgm-note" data-obs>شاشة اللايف مقفولة. دوس «كبّر اللايف»</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
+    <figure class="mon pgm"><div class="scr"><img id="pgm-img" alt="" hidden><img id="pgm-pip" alt="" hidden><video id="pgm-live" muted playsinline hidden></video><div id="pgm-gfx"></div><p id="pgm-note" data-web>شاشة اللايف مقفولة. دوس «كبّر اللايف»</p></div><figcaption><b>الهوا</b><span id="pgm-name"></span></figcaption></figure>
     <figure class="mon pvw"><div class="scr"><img id="pvw-img" alt="" hidden><video id="pvw-live" muted playsinline hidden></video><div id="pvw-duo" hidden><div></div></div><canvas id="pvw-key" hidden></canvas><div id="pvw-gfx"></div><div id="ed-cells"></div><div id="ed" aria-label="محرر المعاينة"><i id="ed-gx" hidden></i><i id="ed-gy" hidden></i><div id="ed-box" hidden><b id="ed-name"></b><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div><p id="pvw-note">دوس على أي كاميرا أو مصدر، وشوفه هنا قبل ما يطلع</p></div><figcaption><b>المعاينة</b><span id="pvw-name"></span><em id="pvw-dirty" hidden>تعديل لسه ماطلعش</em><button id="pvw-drop" hidden>الغيه</button><button id="m-bigpv" aria-pressed="false" title="F10">كبّر المعاينة</button></figcaption></figure>
     <div class="trans">
       <button class="key" id="take-mix" title="Enter">طلّع على اللايف</button>
@@ -253,11 +253,10 @@
       <p id="a-msg" class="err" role="alert"></p>
       <h3>المستويات</h3>
       <ul id="mix-list"></ul>
-      <p class="soft" data-obs>في OBS لازم تعلّم على Control audio via OBS في لينك المين.</p>
       <label class="check" data-studio hidden><input type="checkbox" id="o-listen"><span>اسمع صوت اللايف هنا (البس سماعة)</span></label>
     </div>
     <div id="p-out" role="tabpanel" hidden>
-      <div class="notice" data-obs><b>البث من برنامج الويندوز</b><p>الصفحة دي للتحكم بس. عشان تربط يوتيوب وفيسبوك وتبث، افتح برنامج <bdi>AVA Bigol FOR Live</bdi> اللي سطّبته على الويندوز.</p></div>
+      <div class="notice" data-web><b>البث من برنامج الويندوز</b><p>الصفحة دي للتحكم بس. عشان تربط يوتيوب وفيسبوك وتبث، افتح برنامج <bdi>AVA Bigol FOR Live</bdi> اللي سطّبته على الويندوز.</p></div>
       <div data-studio hidden>
       <h3>القنوات</h3>
       <div class="chan" id="c-yt"><i class="logo-yt" aria-hidden="true"></i><div><b>يوتيوب</b><span id="yt-st"></span></div><button class="key" id="yt-open">اربط القناة</button></div>
@@ -372,17 +371,6 @@
   <p class="code">الكود <b id="i-code" dir="ltr"></b></p>
   <button class="key main" id="i-share">ابعت اللينك</button>
   <button class="link" data-close>إغلاق</button>
-</dialog>
-<dialog id="d-obs" class="wide" aria-labelledby="h-obs">
-  <h2 id="h-obs">ربط OBS</h2>
-  <p>في OBS ضيف <b>Browser</b> واحد بس، وحط فيه لينك المين. الكاميرا اللي تدوس تحتها «حوّلها لايف» هي اللي تظهر.</p>
-  <div class="mainlink"><span>شاشة المين <small id="obs-main-st"></small></span><button class="key main" id="obs-main">انسخ لينك المين</button></div>
-  <p class="soft">المقاس 1920 في 1080، أو 3840 في 2160 للـ 4K. وسيب Shutdown source when not visible مقفول.</p>
-  <details><summary>لينك لكل كاميرا لوحدها</summary>
-    <p class="soft">لو عايز تبدّل من OBS نفسه أو تعرض كاميرتين مع بعض. ماتستخدمهوش مع المين إلا للضرورة، لأن الموبايل هيبعت الصورة مرتين.</p>
-    <ul id="obs-list"></ul>
-  </details>
-  <button class="key main" data-close>تمام</button>
 </dialog>
 <dialog id="d-member" aria-labelledby="h-mb">
   <h2 id="h-mb">تعديل الكاميرا</h2>
